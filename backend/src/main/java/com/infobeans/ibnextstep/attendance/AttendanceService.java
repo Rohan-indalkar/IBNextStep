@@ -88,7 +88,7 @@ public class AttendanceService {
 
         // Same email-vs-id issue as getBatchOwnedByTrainer — resolve once
         // here too, since the record's markedByTrainerId and the audit log
-        // both need the real Mongo id, not the JWT subject.
+        // both need the database ID, not the JWT subject.
         User trainer = userRepository.findByEmail(trainerEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + trainerEmail));
 
@@ -199,7 +199,7 @@ public class AttendanceService {
 
         // The Authentication principal name is the trainer's EMAIL (JWT
         // subject), but batch.technicalTrainerId/softSkillTrainerId store
-        // the trainer's Mongo _id — resolve email -> id before comparing,
+        // the trainer's database ID — resolve email -> id before comparing,
         // or this check fails for every trainer regardless of assignment.
         User trainer = userRepository.findByEmail(trainerEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + trainerEmail));

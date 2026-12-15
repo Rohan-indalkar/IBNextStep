@@ -5,11 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,20 +17,25 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "study_materials")
+@Entity
+@Table(name = "study_materials", indexes = {@Index(columnList = "course_id"), @Index(columnList = "status"), @Index(columnList = "created_by_trainer_id")})
 public class StudyMaterial {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
     // ---------- Basic Information ----------
     private String title;
+    @Column(columnDefinition = "longtext")
     private String description;
 
-    @Indexed
+    @Column(length = 64)
     private String courseId;
 
     /** Free-text module label within the course (no separate Module catalog exists yet). */
+    @Column(columnDefinition = "longtext")
     private String module;
 
     /** Free-text topic label within the module. */
@@ -40,20 +43,25 @@ public class StudyMaterial {
 
     /** Batches this material is assigned to. Empty while still a draft. */
     @Builder.Default
-    @Indexed
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<String> batchIds = List.of();
 
+    @Enumerated(EnumType.STRING)
     private TrainerType skillType;
+    @Enumerated(EnumType.STRING)
     private DifficultyLevel difficultyLevel;
 
     // ---------- Content ----------
+    @Enumerated(EnumType.STRING)
     private ContentType contentType;
 
     /** Uploaded files — supports multiple attachments per material. Empty for link-based content types. */
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<MaterialFile> files = List.of();
 
     /** Used when contentType is VIDEO_LINK or EXTERNAL_RESOURCE_LINK. */
+    @Column(columnDefinition = "longtext")
     private String externalUrl;
 
     // ---------- Access Control ----------
@@ -61,7 +69,7 @@ public class StudyMaterial {
     private LocalDate expiryDate;
 
     // ---------- Publish Options ----------
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private MaterialStatus status;
 
     /** Set when status == SCHEDULED; MaterialPublishScheduler flips status to PUBLISHED once this passes. */
@@ -70,17 +78,18 @@ public class StudyMaterial {
     private Instant publishedAt;
 
     // ---------- Ownership / audit ----------
-    @Indexed
+    @Column(length = 64)
     private String createdByTrainerId;
+    @Column(columnDefinition = "longtext")
     private String createdByTrainerName;
 
     @Builder.Default
     private long downloadCount = 0;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     @Data

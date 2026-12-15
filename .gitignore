@@ -1,1 +1,4 @@
-backend/.env
+/private-backups/
+/.env
+/.env.*
+!/.env.example

@@ -1,11 +1,11 @@
 package com.infobeans.ibnextstep.quiz;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface QuizResultRepository extends MongoRepository<QuizResult, String> {
+public interface QuizResultRepository extends JpaRepository<QuizResult, String> {
     Optional<QuizResult> findByQuizIdAndStudentId(String quizId, String studentId);
     List<QuizResult> findByQuizId(String quizId);
     List<QuizResult> findByStudentId(String studentId);

@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      PISTON_RUN_CPU_TIME: "10000"

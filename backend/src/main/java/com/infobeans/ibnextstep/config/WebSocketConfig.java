@@ -29,6 +29,9 @@ import com.infobeans.ibnextstep.notification.UserHandshakeHandler;
 @EnableWebSocketMessageBroker
 @RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    @org.springframework.beans.factory.annotation.Value("${APP_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8088,http://127.0.0.1:5173,http://127.0.0.1:8088}")
+    private String[] allowedOrigins;
+
 
     private final JwtHandshakeInterceptor jwtHandshakeInterceptor;
 
@@ -47,7 +50,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.addEndpoint("/ws")
                 .setHandshakeHandler(new UserHandshakeHandler())
                 .addInterceptors(jwtHandshakeInterceptor)
-                .setAllowedOriginPatterns("*") // tighten to your frontend origin in prod
+                .setAllowedOrigins(allowedOrigins)
                 .withSockJS();
     }
 }

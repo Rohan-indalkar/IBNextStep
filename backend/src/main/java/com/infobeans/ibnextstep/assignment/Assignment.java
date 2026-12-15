@@ -7,11 +7,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -26,49 +24,61 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "assignments")
+@Entity
+@Table(name = "assignments", indexes = {@Index(columnList = "status"), @Index(columnList = "created_by_trainer_id")})
 public class Assignment {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
     private String title;
+    @Column(columnDefinition = "longtext")
     private String description;
 
+    @Column(length = 64)
     private String courseId;
+    @Column(columnDefinition = "longtext")
     private String module;
     private String topic;
+    @Enumerated(EnumType.STRING)
     private TrainerType skillType;
+    @Enumerated(EnumType.STRING)
     private DifficultyLevel difficultyLevel;
 
     @Builder.Default
-    @Indexed
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<String> batchIds = List.of();
 
     /** Typed prompts — may be empty if the assignment is purely a reference PDF. */
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<AssignmentQuestion> questions = List.of();
 
     /** Reference material (e.g. a PDF of interview questions) trainer attached. */
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<StudyMaterial.MaterialFile> referenceFiles = List.of();
 
     private boolean generatedByAI;
+    @Column(columnDefinition = "longtext")
     private String aiPrompt;
 
     private Instant dueDate;
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private AssignmentStatus status;
     private Instant scheduledAt;
     private Instant publishedAt;
 
-    @Indexed
+    @Column(length = 64)
     private String createdByTrainerId;
+    @Column(columnDefinition = "longtext")
     private String createdByTrainerName;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 }

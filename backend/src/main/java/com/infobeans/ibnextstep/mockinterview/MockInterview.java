@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,47 +20,57 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "mock_interviews")
+@Entity
+@Table(name = "mock_interviews", indexes = {@Index(columnList = "batch_id"), @Index(columnList = "student_id"), @Index(columnList = "trainer_id"), @Index(columnList = "status")})
 public class MockInterview {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
+    @Column(length = 64)
     private String batchId;
 
-    @Indexed
+    @Column(length = 64)
     private String studentId;
+    @Column(columnDefinition = "longtext")
     private String studentName;
 
-    @Indexed
+    @Column(length = 64)
     private String trainerId;
+    @Column(columnDefinition = "longtext")
     private String trainerName;
 
+    @Enumerated(EnumType.STRING)
     private InterviewType interviewType;
 
     private Instant scheduledAt;
     @Builder.Default
     private int durationMinutes = 30;
 
+    @Column(columnDefinition = "longtext")
     private String meetingLink;
 
     /** Trainer's note sent along with the invite email/notification. */
+    @Column(columnDefinition = "longtext")
     private String notes;
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private MockInterviewStatus status;
 
+    @Column(columnDefinition = "longtext")
     private String cancellationReason;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     private Evaluation evaluation;
 
     private Instant publishedAt;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     @Data

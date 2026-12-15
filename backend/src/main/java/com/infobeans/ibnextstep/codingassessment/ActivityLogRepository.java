@@ -1,9 +1,9 @@
 package com.infobeans.ibnextstep.codingassessment;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface ActivityLogRepository extends MongoRepository<ActivityLog, String> {
+public interface ActivityLogRepository extends JpaRepository<ActivityLog, String> {
     List<ActivityLog> findBySessionId(String sessionId);
 }

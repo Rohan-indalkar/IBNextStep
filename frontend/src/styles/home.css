@@ -1,0 +1,609 @@
+/* Public home */
+.welcome {
+  --inset: clamp(22px, 4vw, 88px);
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+.welcomeBar,
+.welcomeBar nav,
+.welcomeBar a,
+.launchActions,
+.launchActions button,
+.launchActions a,
+.overline,
+.careerNote,
+.careerNote a {
+  display: flex;
+  align-items: center;
+}
+.welcomeBar {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--inset);
+  min-height: clamp(74px, 9.5vh, 98px);
+  border-bottom: 1px solid var(--line);
+}
+.welcomeBar nav {
+  gap: clamp(20px, 2.6vw, 55px);
+}
+.welcomeBar a,
+.launchActions button {
+  min-height: 46px;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.welcomeBar a:first-child svg {
+  color: var(--brand);
+}
+.welcomeBar a:first-child:hover,
+.launchActions button:hover {
+  color: var(--brand);
+}
+.welcomeBar .primary {
+  padding-inline: 23px;
+}
+.welcome .primary {
+  border-radius: 12px;
+}
+.welcome .primary svg {
+  transition: transform 0.24s;
+}
+.welcome .primary:hover svg {
+  transform: translateX(4px);
+}
+.launch {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 51% 49%;
+  align-items: center;
+  background: linear-gradient(110deg, var(--paper) 3%, var(--canvas) 46%, var(--highlight) 120%);
+  min-height: clamp(495px, 63svh, 820px);
+}
+.launchCopy {
+  padding: clamp(38px, 5.6vh, 84px) 0 clamp(38px, 6vh, 92px) var(--inset);
+  position: relative;
+  z-index: 1;
+  animation: arrive 0.75s ease-out both;
+}
+.overline {
+  gap: 12px;
+  color: var(--brand);
+  font-weight: 750;
+  font-size: clamp(11px, 0.9vw, 16px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.overline i {
+  height: 3px;
+  width: 30px;
+  background: currentColor;
+  border-radius: 9px;
+}
+.launch h1 {
+  font-size: clamp(38px, 5.85vw, 125px);
+  letter-spacing: -0.06em;
+  line-height: 1.065;
+  font-weight: 800;
+  margin: clamp(20px, 1.6vw, 34px) 0 clamp(33px, 2.8vw, 59px);
+  white-space: nowrap;
+}
+.launch em {
+  position: relative;
+  color: var(--brand);
+  font-style: normal;
+}
+.launch em svg {
+  width: 94%;
+  height: 0.25em;
+  position: absolute;
+  bottom: -0.09em;
+  right: 2%;
+  opacity: 0.48;
+  transform: rotate(-1deg);
+  stroke-dasharray: 400;
+  animation: draw 1s 0.6s both;
+}
+.launchCopy p {
+  font-size: clamp(17px, 1.34vw, 25px);
+  line-height: 1.65;
+  max-width: 29em;
+  color: var(--sub);
+}
+.launchActions {
+  gap: clamp(20px, 2.3vw, 44px);
+  margin-top: clamp(25px, 2.3vw, 48px);
+  flex-wrap: wrap;
+}
+.launchActions .primary {
+  font-size: clamp(16px, 1.15vw, 21px);
+  padding: 17px 25px;
+  box-shadow: 0 9px 20px #b72d3d29;
+}
+.launchActions button {
+  background: none;
+  color: var(--ink);
+  border: 0;
+  padding: 0;
+}
+.launchActions button svg {
+  transform: rotate(90deg);
+}
+.flight {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 700/510;
+  align-self: center;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.parallax {
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.airplane {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 22px 16px #87132e30);
+  animation:
+    takeoff 1s cubic-bezier(0.18, 0.7, 0.18, 1) both,
+    soar 6s 1s ease-in-out infinite;
+}
+.clouds {
+  animation: breeze 12s ease-in-out infinite alternate;
+}
+.glints {
+  animation: twinkle 2.6s ease-in-out infinite alternate;
+}
+.trail {
+  animation: flyline 1.7s linear infinite;
+}
+.milestone {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 8px 24px #57172e12,
+    0 2px 5px #57172e08;
+  background: var(--paper);
+  border-radius: 15px;
+  min-height: 46px;
+  padding: clamp(10px, 0.95vw, 20px) clamp(12px, 1.15vw, 24px);
+  color: var(--ink);
+  font-size: clamp(12px, 1vw, 20px);
+  font-weight: 650;
+  animation: drift 5s ease-in-out infinite;
+}
+.milestone svg {
+  color: var(--brand);
+}
+.milestone:hover,
+.milestone[aria-pressed='true'] {
+  border-color: var(--brand);
+  box-shadow: 0 10px 30px #85142822;
+  animation-play-state: paused;
+}
+.stop0 {
+  left: 4%;
+  top: 49%;
+}
+.stop1 {
+  top: 12%;
+  left: 22%;
+  animation-delay: -2s;
+}
+.stop2 {
+  right: 9%;
+  top: 73%;
+  animation-delay: -3.5s;
+}
+.careerBand {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  min-height: clamp(58px, 7.6vh, 82px);
+  background: var(--action);
+  color: white;
+  align-items: center;
+}
+.flow,
+.strip,
+.strip span {
+  display: flex;
+  flex: none;
+  width: max-content;
+  align-items: center;
+  white-space: nowrap;
+}
+.flow {
+  animation: careerScroll 48s linear infinite;
+}
+.strip span {
+  gap: clamp(25px, 2.6vw, 55px);
+  padding-left: clamp(25px, 2.6vw, 55px);
+  font-size: clamp(15px, 1.16vw, 21px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.strip b {
+  font-size: 22px;
+  color: #ffdbbc;
+}
+.motionToggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: 50%;
+  background: var(--action);
+  color: white;
+  border: 1px solid #ffffff8f;
+  box-shadow:
+    0 0 0 14px var(--action),
+    -16px 0 12px 7px var(--action);
+}
+.motionToggle:focus-visible {
+  outline-color: white;
+}
+.welcome.still .airplane {
+  animation-play-state: running, paused;
+}
+.welcome.still :is(.flow, .clouds, .glints, .trail, .milestone),
+.careerBand:hover .flow {
+  animation-play-state: paused;
+}
+.careerSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: clamp(30px, 4.6vh, 64px) var(--inset);
+  row-gap: 24px;
+}
+.careerSteps > button {
+  background: none;
+  color: inherit;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  padding: 6px clamp(16px, 2.4vw, 64px);
+  border: none;
+  border-right: 1px solid var(--line);
+  gap: clamp(12px, 1.3vw, 26px);
+  text-align: left;
+}
+.careerSteps > button:first-child {
+  padding-left: 0;
+}
+.careerSteps > button:nth-child(3) {
+  padding-right: 0;
+  border-right: none;
+}
+.stepMark {
+  display: grid;
+  place-items: center;
+  background: var(--highlight);
+  border-radius: 14px;
+  width: clamp(44px, 3.8vw, 76px);
+  aspect-ratio: 1;
+  color: var(--brand);
+}
+.careerSteps strong {
+  display: block;
+  font-size: clamp(17px, 1.35vw, 25px);
+  letter-spacing: -0.025em;
+  margin: 2px 0 7px;
+}
+.careerSteps > button > span > span {
+  font-size: clamp(14px, 1.05vw, 20px);
+  color: var(--muted);
+  line-height: 1.55;
+}
+.careerSteps > button > span:last-child {
+  font-size: 22px;
+  color: var(--brand);
+}
+.careerSteps > button:hover strong,
+.careerSteps > button[aria-expanded='true'] strong {
+  color: var(--brand);
+}
+.careerNote {
+  gap: 24px;
+  grid-column: 1/-1;
+  border-radius: 14px;
+  padding: 18px 24px;
+  background: var(--canvas);
+  animation: arrive 0.3s ease;
+}
+.careerNote strong,
+.careerNote a {
+  color: var(--brand);
+  flex: none;
+  margin: 0;
+  font-size: 16px;
+}
+.careerNote a {
+  margin-left: auto;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: 650;
+}
+[data-theme='dark'] .sky {
+  filter: saturate(0.87) brightness(0.92);
+}
+[data-theme='dark'] .clouds,
+[data-theme='dark'] .sky circle {
+  opacity: 0.24;
+}
+@keyframes careerScroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 400;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes takeoff {
+  from {
+    opacity: 0;
+    transform: translate(-112px, 74px) rotate(7deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes soar {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate(4px, -10px) rotate(-2deg);
+  }
+}
+@keyframes breeze {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes flyline {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 1000px) {
+  .careerSteps > button {
+    grid-template-columns: 1fr auto;
+  }
+  .stepMark {
+    grid-column: 1/-1;
+  }
+  .launchActions .primary {
+    padding: 14px 16px;
+  }
+  .launchActions {
+    gap: 14px;
+  }
+  .launchActions button {
+    font-size: 14px;
+  }
+  .stop0 {
+    left: 1%;
+  }
+  .stop1 {
+    left: 14%;
+    top: 5%;
+  }
+}
+@media (max-width: 767px) {
+  .welcomeBar {
+    min-height: 70px;
+    gap: 6px;
+  }
+  .welcomeBar nav {
+    gap: 14px;
+  }
+  .welcomeBar .brand {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .welcomeBar .brand svg {
+    width: 30px;
+  }
+  .welcomeBar a {
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .welcomeBar nav svg {
+    display: none;
+  }
+  .welcomeBar .primary {
+    padding: 9px 14px;
+  }
+  .launch {
+    grid-template-columns: 100%;
+  }
+  .launchCopy {
+    padding: 42px var(--inset) 8px;
+  }
+  .launch h1 {
+    font-size: clamp(36px, 11.1vw, 70px);
+    margin: 18px 0 26px;
+  }
+  .launchCopy p {
+    font-size: 16px;
+    max-width: 34em;
+  }
+  .launchActions {
+    margin-top: 22px;
+    gap: 22px;
+  }
+  .flight {
+    width: min(100%, 500px);
+    margin: auto;
+  }
+  .careerSteps {
+    grid-template-columns: 1fr;
+    padding-block: 12px;
+    gap: 0;
+  }
+  .careerSteps > button {
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 22px 0;
+  }
+  .stepMark {
+    grid-column: auto;
+  }
+  .careerNote {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    margin: 14px 0;
+  }
+  .careerNote a {
+    margin: 0;
+  }
+  .milestone {
+    gap: 6px;
+    padding: 8px 11px;
+    min-height: 44px;
+    border-radius: 11px;
+  }
+  .milestone svg {
+    width: 16px;
+  }
+  .stop2 {
+    right: 6%;
+    top: 72%;
+  }
+  .stop0 {
+    left: 6%;
+    top: 55%;
+  }
+  .stop1 {
+    top: 9%;
+    left: 14%;
+  }
+}
+@media (max-width: 410px) {
+  .welcome {
+    --inset: 16px;
+  }
+  .welcomeBar nav,
+  .launchActions {
+    gap: 12px;
+  }
+  .welcomeBar a {
+    font-size: 12px;
+  }
+  .welcomeBar .primary {
+    padding: 8px 11px;
+  }
+  .launchActions .primary {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .launchActions button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .overline {
+    letter-spacing: 0.07em;
+    font-size: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .welcomeBar .brand svg {
+    display: none;
+  }
+  .launch h1 {
+    font-size: 10.8vw;
+  }
+  .welcomeBar nav {
+    gap: 6px;
+  }
+  .launchActions {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .careerBand {
+    overflow-x: auto;
+  }
+  .strip[aria-hidden='true'] {
+    display: none;
+  }
+  .welcome * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .motionToggle {
+    display: none;
+  }
+  .parallax {
+    transform: none;
+  }
+}
+html[data-motion='off'] .careerBand {
+  overflow-x: auto;
+}
+html[data-motion='off'] .flow {
+  animation: none !important;
+}
+html[data-motion='off'] .strip[aria-hidden='true'],
+html[data-motion='off'] .motionToggle {
+  display: none;
+}
+html[data-motion='off'] .parallax {
+  transform: none;
+}

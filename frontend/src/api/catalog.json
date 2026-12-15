@@ -1,0 +1,7431 @@
+{
+  "ops": [
+    {
+      "path": "/admin/audit-logs",
+      "method": "get",
+      "id": "search_10",
+      "group": "audit-logs",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches",
+      "method": "get",
+      "id": "search_7",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches",
+      "method": "post",
+      "id": "create_8",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/BatchRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}",
+      "method": "get",
+      "id": "getById_5",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches/{id}",
+      "method": "put",
+      "id": "update_11",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/BatchRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/deactivate",
+      "method": "patch",
+      "id": "deactivate_3",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches/{id}/soft-skill-trainer",
+      "method": "put",
+      "id": "assignSoftSkillTrainer",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignTrainerRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/soft-skill-trainer/change",
+      "method": "put",
+      "id": "changeSoftSkillTrainer",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignTrainerRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/students",
+      "method": "put",
+      "id": "assignStudents",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignStudentsRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/students/bulk-import",
+      "method": "post",
+      "id": "bulkImportStudents",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/admin/batches/{id}/students/{studentId}",
+      "method": "delete",
+      "id": "removeStudent",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches/{id}/technical-trainer",
+      "method": "put",
+      "id": "assignTechnicalTrainer",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignTrainerRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/technical-trainer/change",
+      "method": "put",
+      "id": "changeTechnicalTrainer",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignTrainerRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/batches/{id}/timetable",
+      "method": "get",
+      "id": "getTimetable",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/batches/{id}/timetable",
+      "method": "post",
+      "id": "addTimetableEntry",
+      "group": "batches",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/TimetableEntryRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/courses",
+      "method": "get",
+      "id": "search_6",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/courses",
+      "method": "post",
+      "id": "create_7",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CourseRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/courses/skills",
+      "method": "get",
+      "id": "listSkills",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/courses/skills",
+      "method": "post",
+      "id": "createSkill",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/SkillRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/courses/skills/{id}",
+      "method": "put",
+      "id": "updateSkill",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SkillRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/courses/{id}",
+      "method": "get",
+      "id": "getById_4",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/courses/{id}",
+      "method": "put",
+      "id": "update_10",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/CourseRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/courses/{id}/deactivate",
+      "method": "patch",
+      "id": "deactivate_2",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/courses/{id}/skills",
+      "method": "put",
+      "id": "assignSkills",
+      "group": "courses",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AssignSkillsRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/dashboard/stats",
+      "method": "get",
+      "id": "stats_1",
+      "group": "dashboard",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/departments",
+      "method": "get",
+      "id": "search_5",
+      "group": "departments",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/departments",
+      "method": "post",
+      "id": "create_6",
+      "group": "departments",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/DepartmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/departments/{id}",
+      "method": "get",
+      "id": "getById_3",
+      "group": "departments",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/departments/{id}",
+      "method": "put",
+      "id": "update_9",
+      "group": "departments",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/DepartmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/departments/{id}",
+      "method": "delete",
+      "id": "delete_4",
+      "group": "departments",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/evaluation-rubrics",
+      "method": "get",
+      "id": "getAll",
+      "group": "evaluation-rubrics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/evaluation-rubrics/{trainerType}",
+      "method": "get",
+      "id": "getOne_5",
+      "group": "evaluation-rubrics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "trainerType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "SOFT_SKILL"
+            ]
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/evaluation-rubrics/{trainerType}",
+      "method": "put",
+      "id": "update_8",
+      "group": "evaluation-rubrics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "trainerType",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "SOFT_SKILL"
+            ]
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateEvaluationRubricRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/notifications",
+      "method": "post",
+      "id": "compose",
+      "group": "announcements",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/ComposeNotificationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/options/applications",
+      "method": "get",
+      "id": "applications",
+      "group": "options",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/placements/analytics",
+      "method": "get",
+      "id": "getDashboard_2",
+      "group": "placement-analytics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/placements/analytics/export/excel",
+      "method": "get",
+      "id": "exportExcel_1",
+      "group": "placement-analytics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/placements/analytics/export/pdf",
+      "method": "get",
+      "id": "exportPdf_1",
+      "group": "placement-analytics",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/reports",
+      "method": "get",
+      "id": "search_9",
+      "group": "reports",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/reports/summary",
+      "method": "get",
+      "id": "summary",
+      "group": "reports",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/reports/users/export",
+      "method": "get",
+      "id": "exportUsers",
+      "group": "reports",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/reports/users/export/pdf",
+      "method": "get",
+      "id": "exportUsersPdf",
+      "group": "reports",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/users",
+      "method": "get",
+      "id": "search_4",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "role",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "HR",
+              "TRAINER",
+              "STUDENT"
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/users",
+      "method": "post",
+      "id": "create_5",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CreateUserRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/users/bulk-import",
+      "method": "post",
+      "id": "bulkImport",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/admin/users/{id}",
+      "method": "get",
+      "id": "getById_2",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/users/{id}",
+      "method": "put",
+      "id": "update_7",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateUserRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/admin/users/{id}/activate",
+      "method": "patch",
+      "id": "activate_1",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/users/{id}/deactivate",
+      "method": "patch",
+      "id": "deactivate_1",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/admin/users/{id}/reset-password",
+      "method": "post",
+      "id": "resetPassword_1",
+      "group": "users",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/auth/forgot-password",
+      "method": "post",
+      "id": "forgotPassword",
+      "group": "auth",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/ForgotPasswordRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/auth/login",
+      "method": "post",
+      "id": "login",
+      "group": "auth",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/LoginRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/auth/logout",
+      "method": "post",
+      "id": "logout",
+      "group": "auth",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/auth/reset-password",
+      "method": "post",
+      "id": "resetPassword",
+      "group": "auth",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/ResetPasswordRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/auth/verify-login-otp",
+      "method": "post",
+      "id": "verifyLoginOtp",
+      "group": "auth",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/VerifyOtpRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/health",
+      "method": "get",
+      "id": "health",
+      "group": "health",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/applications",
+      "method": "get",
+      "id": "search_8",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "companyId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "departmentId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "placementId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "SHORTLISTED",
+              "REJECTED",
+              "INTERVIEW_SCHEDULED",
+              "SELECTED",
+              "NOT_SELECTED"
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/applications/{id}",
+      "method": "get",
+      "id": "getById_7",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/applications/{id}/interview-rounds",
+      "method": "post",
+      "id": "scheduleRound",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/ScheduleInterviewRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/interview-rounds/{roundNumber}/cancel",
+      "method": "patch",
+      "id": "cancelRound",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "roundNumber",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RejectApplicationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/interview-rounds/{roundNumber}/reschedule",
+      "method": "put",
+      "id": "rescheduleRound",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "roundNumber",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RescheduleInterviewRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/interview-rounds/{roundNumber}/result",
+      "method": "patch",
+      "id": "updateRoundResult",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "roundNumber",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateInterviewResultRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/not-select",
+      "method": "patch",
+      "id": "notSelect",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RejectApplicationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/reject",
+      "method": "patch",
+      "id": "reject",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RejectApplicationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/applications/{id}/select",
+      "method": "patch",
+      "id": "select",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/applications/{id}/shortlist",
+      "method": "patch",
+      "id": "shortlist",
+      "group": "applications",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/companies",
+      "method": "get",
+      "id": "search_3",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "query",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "active",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/companies",
+      "method": "post",
+      "id": "create_4",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CreateCompanyRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/companies/{id}",
+      "method": "get",
+      "id": "getById_1",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/companies/{id}",
+      "method": "put",
+      "id": "update_6",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateCompanyRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/companies/{id}/activate",
+      "method": "patch",
+      "id": "activate",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/companies/{id}/deactivate",
+      "method": "patch",
+      "id": "deactivate",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/companies/{id}/logo",
+      "method": "post",
+      "id": "uploadLogo",
+      "group": "companies",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/hr/dashboard/placements",
+      "method": "get",
+      "id": "getDashboard_1",
+      "group": "dashboard",
+      "roles": [
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/options/departments",
+      "method": "get",
+      "id": "departments",
+      "group": "options",
+      "roles": [
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/placements",
+      "method": "get",
+      "id": "search_2",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "CLOSED"
+            ]
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "CAMPUS",
+              "OFF_CAMPUS"
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/placements",
+      "method": "post",
+      "id": "create_3",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CreatePlacementRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/placements/{id}",
+      "method": "get",
+      "id": "getById",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/placements/{id}",
+      "method": "put",
+      "id": "update_5",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdatePlacementRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/hr/placements/{id}/close",
+      "method": "patch",
+      "id": "close_1",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/hr/placements/{id}/pdf",
+      "method": "post",
+      "id": "uploadPdf",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/hr/placements/{id}/publish",
+      "method": "patch",
+      "id": "publish_3",
+      "group": "placements",
+      "roles": [
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/notifications/me",
+      "method": "get",
+      "id": "myNotifications",
+      "group": "notifications",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/notifications/{id}/read",
+      "method": "patch",
+      "id": "markAsRead",
+      "group": "notifications",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/profile",
+      "method": "get",
+      "id": "getProfile",
+      "group": "profile",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/profile",
+      "method": "put",
+      "id": "updateProfile",
+      "group": "profile",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/UpdateProfileRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/profile/change-password",
+      "method": "post",
+      "id": "changePassword",
+      "group": "profile",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/ChangePasswordRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/push/subscribe",
+      "method": "post",
+      "id": "subscribe",
+      "group": "push",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/SubscribeRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/push/unsubscribe",
+      "method": "delete",
+      "id": "unsubscribe",
+      "group": "push",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "endpoint",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/applications/{id}/outcome",
+      "method": "put",
+      "id": "outcome",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/Outcome"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/readiness/batches",
+      "method": "get",
+      "id": "compare",
+      "group": "readiness",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/certificates",
+      "method": "post",
+      "id": "issue",
+      "group": "readiness",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/Completion"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/readiness/certificates/{code}/revoke",
+      "method": "post",
+      "id": "revoke",
+      "group": "readiness",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/english",
+      "method": "post",
+      "id": "review_1",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/Review"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/readiness/placements",
+      "method": "get",
+      "id": "placements",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "HR"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/placements/recruitment-insights",
+      "method": "post",
+      "id": "insights",
+      "group": "readiness",
+      "roles": [
+        "HR",
+        "ADMIN"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/placements/{id}/practice-plan",
+      "method": "post",
+      "id": "practice",
+      "group": "readiness",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/students/{id}/admission",
+      "method": "put",
+      "id": "admission",
+      "group": "readiness",
+      "roles": [
+        "ADMIN"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/Admission"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/readiness/students/{id}/english",
+      "method": "get",
+      "id": "english",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "STUDENT",
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "batchId",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/students/{id}/timeline",
+      "method": "get",
+      "id": "timeline",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/readiness/verify/{code}",
+      "method": "get",
+      "id": "verify",
+      "group": "readiness",
+      "roles": [
+        "ADMIN",
+        "TRAINER",
+        "STUDENT",
+        "HR"
+      ],
+      "params": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments",
+      "method": "get",
+      "id": "listAssigned_1",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments/{id}/complete",
+      "method": "post",
+      "id": "complete",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments/{id}/navigate",
+      "method": "post",
+      "id": "navigate",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/NavigateRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/assessments/{id}/questions/{questionId}",
+      "method": "get",
+      "id": "getQuestion",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments/{id}/questions/{questionId}/draft",
+      "method": "post",
+      "id": "saveDraft",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SaveDraftRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/assessments/{id}/questions/{questionId}/run",
+      "method": "post",
+      "id": "runCode",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RunCodeRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/assessments/{id}/questions/{questionId}/submit",
+      "method": "post",
+      "id": "submitQuestion",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SubmitCodeRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/assessments/{id}/review",
+      "method": "get",
+      "id": "review_2",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments/{id}/start",
+      "method": "post",
+      "id": "start_1",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assessments/{id}/warning",
+      "method": "post",
+      "id": "warning",
+      "group": "assessments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/WarningEventRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/assignments",
+      "method": "get",
+      "id": "listAvailable_1",
+      "group": "assignments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assignments/{id}",
+      "method": "get",
+      "id": "getDetail",
+      "group": "assignments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assignments/{id}/files/{fileId}/download",
+      "method": "get",
+      "id": "downloadReferenceFile_1",
+      "group": "assignments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/assignments/{id}/submit",
+      "method": "post",
+      "id": "submit_2",
+      "group": "assignments",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "answers"
+            ],
+            "properties": {
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "questionId": {
+                      "type": "string"
+                    },
+                    "textAnswer": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/student/attendance/monthly",
+      "method": "get",
+      "id": "getMyMonthlyAttendance",
+      "group": "attendance",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "year",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        {
+          "name": "month",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/attendance/monthly/export",
+      "method": "get",
+      "id": "downloadMyMonthlyReport",
+      "group": "attendance",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "year",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        {
+          "name": "month",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/attendance/records",
+      "method": "get",
+      "id": "getMyRecord",
+      "group": "attendance",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "from",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/dashboard/placements",
+      "method": "get",
+      "id": "getDashboard",
+      "group": "dashboard",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/evaluations",
+      "method": "get",
+      "id": "getMyEvaluations",
+      "group": "evaluations",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/evaluations/combined",
+      "method": "get",
+      "id": "getMyCombinedEvaluation",
+      "group": "evaluations",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/options/batches",
+      "method": "get",
+      "id": "myBatches_1",
+      "group": "options",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/placements",
+      "method": "get",
+      "id": "browse",
+      "group": "placements",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/placements/applications",
+      "method": "get",
+      "id": "myApplications",
+      "group": "placements",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/placements/{id}",
+      "method": "get",
+      "id": "getById_6",
+      "group": "placements",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/placements/{id}/apply",
+      "method": "post",
+      "id": "apply",
+      "group": "placements",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/placements/{id}/pdf",
+      "method": "get",
+      "id": "downloadPdf",
+      "group": "placements",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/quizzes",
+      "method": "get",
+      "id": "listAssigned",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/quizzes/{id}",
+      "method": "get",
+      "id": "getInstructions",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/quizzes/{id}/autosave",
+      "method": "post",
+      "id": "autoSave",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AutoSaveRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/quizzes/{id}/start",
+      "method": "post",
+      "id": "start",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/quizzes/{id}/submit",
+      "method": "post",
+      "id": "submit_1",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SubmitQuizRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/quizzes/{id}/violation",
+      "method": "post",
+      "id": "violation",
+      "group": "quizzes",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/ViolationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/student/results",
+      "method": "get",
+      "id": "myResults",
+      "group": "results",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/resume",
+      "method": "get",
+      "id": "myResume",
+      "group": "resume",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/resume",
+      "method": "post",
+      "id": "upload_1",
+      "group": "resume",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/student/study-materials",
+      "method": "get",
+      "id": "listAvailable",
+      "group": "study-materials",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/study-materials/{id}",
+      "method": "get",
+      "id": "getOne_7",
+      "group": "study-materials",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/student/study-materials/{id}/files/{fileId}/download",
+      "method": "get",
+      "id": "download_1",
+      "group": "study-materials",
+      "roles": [
+        "STUDENT"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments",
+      "method": "get",
+      "id": "list",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments",
+      "method": "post",
+      "id": "create_2",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CreateAssessmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/questions/generate",
+      "method": "post",
+      "id": "generatePreview",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/GenerateQuestionsRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/questions/{questionId}/test-cases",
+      "method": "get",
+      "id": "listTestCases",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}",
+      "method": "get",
+      "id": "getOne_4",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}",
+      "method": "put",
+      "id": "update_4",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateAssessmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/{id}",
+      "method": "delete",
+      "id": "delete_3",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/analytics",
+      "method": "get",
+      "id": "analytics_2",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/archive",
+      "method": "post",
+      "id": "archive",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/duplicate",
+      "method": "post",
+      "id": "duplicate",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/publish",
+      "method": "post",
+      "id": "publish_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions",
+      "method": "get",
+      "id": "listQuestions",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions",
+      "method": "post",
+      "id": "addQuestion_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/CreateQuestionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions/ai",
+      "method": "post",
+      "id": "saveAiQuestions",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CreateQuestionRequest"
+        }
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions/{questionId}",
+      "method": "put",
+      "id": "editQuestion_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/CreateQuestionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions/{questionId}",
+      "method": "delete",
+      "id": "deleteQuestion_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/questions/{questionId}/regenerate",
+      "method": "post",
+      "id": "regenerateQuestion_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "questionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/GenerateQuestionsRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assessments/{id}/sessions",
+      "method": "get",
+      "id": "sessions",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assessments/{id}/submissions",
+      "method": "get",
+      "id": "submissions_1",
+      "group": "assessments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments",
+      "method": "get",
+      "id": "dashboard",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "courseId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "batchId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "skillType",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "SOFT_SKILL"
+            ]
+          }
+        },
+        {
+          "name": "difficultyLevel",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "PUBLISHED",
+              "CLOSED"
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments",
+      "method": "post",
+      "id": "create_1",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "courseId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "module": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "skillType": {
+                "type": "string",
+                "enum": [
+                  "TECHNICAL",
+                  "SOFT_SKILL"
+                ]
+              },
+              "difficultyLevel": {
+                "type": "string",
+                "enum": [
+                  "BEGINNER",
+                  "INTERMEDIATE",
+                  "ADVANCED"
+                ]
+              },
+              "batchIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publishOption": {
+                "type": "string",
+                "enum": [
+                  "SAVE_AS_DRAFT",
+                  "PUBLISH_NOW",
+                  "SCHEDULE_PUBLISH"
+                ]
+              },
+              "scheduledAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "dueDate": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "questionText"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "questionText": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "title",
+              "courseId",
+              "dueDate",
+              "batchIds"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/trainer/assignments/generate-ai",
+      "method": "post",
+      "id": "generateWithAi",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/GenerateAssignmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assignments/{id}",
+      "method": "get",
+      "id": "getOne_3",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}",
+      "method": "put",
+      "id": "update_3",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "courseId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "module": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "skillType": {
+                "type": "string",
+                "enum": [
+                  "TECHNICAL",
+                  "SOFT_SKILL"
+                ]
+              },
+              "difficultyLevel": {
+                "type": "string",
+                "enum": [
+                  "BEGINNER",
+                  "INTERMEDIATE",
+                  "ADVANCED"
+                ]
+              },
+              "batchIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publishOption": {
+                "type": "string",
+                "enum": [
+                  "SAVE_AS_DRAFT",
+                  "PUBLISH_NOW",
+                  "SCHEDULE_PUBLISH"
+                ]
+              },
+              "scheduledAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "dueDate": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "questionText"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "questionText": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "title",
+              "courseId",
+              "dueDate",
+              "batchIds"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/trainer/assignments/{id}",
+      "method": "delete",
+      "id": "delete_2",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/close",
+      "method": "patch",
+      "id": "close",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/files/{fileId}",
+      "method": "delete",
+      "id": "deleteFile_1",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/files/{fileId}/download",
+      "method": "get",
+      "id": "downloadReferenceFile",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/publish",
+      "method": "patch",
+      "id": "publishNow_1",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/schedule",
+      "method": "patch",
+      "id": "schedule_1",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/ScheduleAssignmentRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assignments/{id}/submissions",
+      "method": "get",
+      "id": "submissions",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/submissions/{studentId}",
+      "method": "get",
+      "id": "submissionDetail",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/assignments/{id}/submissions/{studentId}/feedback",
+      "method": "post",
+      "id": "grade",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/GradeSubmissionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/assignments/{id}/submissions/{studentId}/files/{fileId}/download",
+      "method": "get",
+      "id": "downloadSubmissionFile",
+      "group": "assignments",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/attendance/batches/{batchId}/students",
+      "method": "get",
+      "id": "getStudentList",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/attendance/batches/{batchId}/students/search",
+      "method": "get",
+      "id": "searchStudent",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "query",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/attendance/batches/{batchId}/summary/daily",
+      "method": "get",
+      "id": "dailySummary",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/attendance/batches/{batchId}/summary/monthly",
+      "method": "get",
+      "id": "monthlySummary",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "year",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        {
+          "name": "month",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/attendance/edit",
+      "method": "put",
+      "id": "editAttendance",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/MarkAttendanceRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/attendance/mark",
+      "method": "post",
+      "id": "markAttendance",
+      "group": "attendance",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/MarkAttendanceRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/batches/mine",
+      "method": "get",
+      "id": "myBatches",
+      "group": "batches",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/batches/stats",
+      "method": "get",
+      "id": "stats",
+      "group": "batches",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/courses",
+      "method": "get",
+      "id": "list_3",
+      "group": "courses",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews",
+      "method": "get",
+      "id": "search_1",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "interviewType",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "HR",
+              "SOFT_SKILLS"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "CONDUCTED",
+              "EVALUATED",
+              "PUBLISHED",
+              "CANCELLED"
+            ]
+          }
+        },
+        {
+          "name": "scheduledFrom",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        {
+          "name": "scheduledTo",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews",
+      "method": "post",
+      "id": "create",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/CreateMockInterviewRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/mock-interviews/analytics",
+      "method": "get",
+      "id": "analytics_1",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "studentId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}",
+      "method": "get",
+      "id": "getOne_6",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}/cancel",
+      "method": "patch",
+      "id": "cancel",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/CancelMockInterviewRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}/conducted",
+      "method": "patch",
+      "id": "markConducted",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}/evaluation",
+      "method": "post",
+      "id": "submitEvaluation",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/MockInterviewEvaluationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}/publish",
+      "method": "patch",
+      "id": "publish_2",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/mock-interviews/{id}/reschedule",
+      "method": "put",
+      "id": "reschedule",
+      "group": "mock-interviews",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RescheduleMockInterviewRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes",
+      "method": "get",
+      "id": "list_2",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/generate",
+      "method": "post",
+      "id": "generate",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "$ref": "#/components/schemas/GenerateQuizRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes/{id}",
+      "method": "get",
+      "id": "getOne_2",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}",
+      "method": "put",
+      "id": "update_2",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateQuizRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes/{id}",
+      "method": "delete",
+      "id": "delete_1",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}/analytics",
+      "method": "get",
+      "id": "analytics",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}/publish",
+      "method": "post",
+      "id": "publish",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}/questions",
+      "method": "post",
+      "id": "addQuestion",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/AddQuestionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes/{id}/questions/{order}",
+      "method": "put",
+      "id": "editQuestion",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "order",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/EditQuestionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes/{id}/questions/{order}",
+      "method": "delete",
+      "id": "deleteQuestion",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "order",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}/questions/{order}/regenerate",
+      "method": "post",
+      "id": "regenerateQuestion",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "order",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/RegenerateQuestionRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/quizzes/{id}/regenerate",
+      "method": "post",
+      "id": "regenerateEntireQuiz",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/quizzes/{id}/results",
+      "method": "get",
+      "id": "results",
+      "group": "quizzes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/resumes",
+      "method": "get",
+      "id": "list_1",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "PENDING_REVIEW",
+              "NEEDS_CHANGES",
+              "APPROVED"
+            ]
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/resumes/auto-review-all",
+      "method": "post",
+      "id": "autoReviewAll",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "refresh",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/batch/{batchId}",
+      "method": "get",
+      "id": "getBatchOverview",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "batchId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/combined/{studentId}",
+      "method": "get",
+      "id": "getCombined",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/metrics/{studentId}",
+      "method": "get",
+      "id": "getMetrics",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/rubric",
+      "method": "get",
+      "id": "getRubric",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/student/{studentId}",
+      "method": "get",
+      "id": "getHistory",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/{id}",
+      "method": "get",
+      "id": "getOne_1",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/{id}",
+      "method": "put",
+      "id": "update_1",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/UpdateEvaluationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/student-evaluations/{id}/export/excel",
+      "method": "get",
+      "id": "exportExcel",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/{id}/export/pdf",
+      "method": "get",
+      "id": "exportPdf",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/student-evaluations/{studentId}",
+      "method": "post",
+      "id": "submit",
+      "group": "student-evaluations",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SubmitEvaluationRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/students/{studentId}/resume",
+      "method": "get",
+      "id": "getStudentResume",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/students/{studentId}/resume/analyze",
+      "method": "get",
+      "id": "analyze",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "refresh",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/students/{studentId}/resume/auto-review",
+      "method": "post",
+      "id": "autoReview",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "refresh",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/students/{studentId}/resume/file",
+      "method": "get",
+      "id": "downloadStudentResumeFile",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/students/{studentId}/resume/review",
+      "method": "post",
+      "id": "review",
+      "group": "resumes",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "studentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/ReviewResumeRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/study-materials",
+      "method": "get",
+      "id": "search",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "search",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "courseId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "batchId",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "skillType",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "SOFT_SKILL"
+            ]
+          }
+        },
+        {
+          "name": "difficultyLevel",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED"
+            ]
+          }
+        },
+        {
+          "name": "contentType",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "PPT",
+              "DOCX",
+              "ZIP",
+              "RECORDED_SESSION",
+              "VIDEO_LINK",
+              "EXTERNAL_RESOURCE_LINK"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SCHEDULED",
+              "PUBLISHED"
+            ]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        },
+        {
+          "name": "size",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "default": 20
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials",
+      "method": "post",
+      "id": "upload",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StudyMaterialRequest"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/trainer/study-materials/test",
+      "method": "post",
+      "id": "test",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "files": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/trainer/study-materials/{id}",
+      "method": "get",
+      "id": "getOne",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials/{id}",
+      "method": "put",
+      "id": "update",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StudyMaterialRequest"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "mime": "multipart/form-data"
+    },
+    {
+      "path": "/trainer/study-materials/{id}",
+      "method": "delete",
+      "id": "delete",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials/{id}/files/{fileId}",
+      "method": "delete",
+      "id": "deleteFile",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials/{id}/files/{fileId}/download",
+      "method": "get",
+      "id": "download",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials/{id}/publish",
+      "method": "patch",
+      "id": "publishNow",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    },
+    {
+      "path": "/trainer/study-materials/{id}/schedule",
+      "method": "patch",
+      "id": "schedule",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": {
+        "$ref": "#/components/schemas/SchedulePublishRequest"
+      },
+      "mime": "application/json"
+    },
+    {
+      "path": "/trainer/study-materials/{id}/unpublish",
+      "method": "patch",
+      "id": "unpublish",
+      "group": "study-materials",
+      "roles": [
+        "TRAINER"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "body": null,
+      "mime": ""
+    }
+  ],
+  "schemas": {
+    "BatchRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "courseId",
+        "name"
+      ]
+    },
+    "AssignTrainerRequest": {
+      "type": "object",
+      "properties": {
+        "trainerId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "trainerId"
+      ]
+    },
+    "AssignStudentsRequest": {
+      "type": "object",
+      "properties": {
+        "studentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "studentIds"
+      ]
+    },
+    "TimetableEntryRequest": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trainerId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "date",
+        "topic",
+        "trainerId"
+      ]
+    },
+    "CourseRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "SkillRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "AssignSkillsRequest": {
+      "type": "object",
+      "properties": {
+        "skillIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "skillIds"
+      ]
+    },
+    "DepartmentRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "UpdateEvaluationRubricRequest": {
+      "type": "object",
+      "properties": {
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "skills"
+      ]
+    },
+    "ComposeNotificationRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audience": {
+          "type": "string",
+          "enum": [
+            "ADMIN",
+            "HR",
+            "TRAINER",
+            "STUDENT"
+          ]
+        }
+      },
+      "required": [
+        "message",
+        "title"
+      ]
+    },
+    "CreateUserRequest": {
+      "type": "object",
+      "properties": {
+        "firstName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "ADMIN",
+            "HR",
+            "TRAINER",
+            "STUDENT"
+          ]
+        },
+        "trainerType": {
+          "type": "string",
+          "enum": [
+            "TECHNICAL",
+            "SOFT_SKILL"
+          ]
+        },
+        "departmentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "email",
+        "firstName",
+        "lastName",
+        "role"
+      ]
+    },
+    "UpdateUserRequest": {
+      "type": "object",
+      "properties": {
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "trainerType": {
+          "type": "string",
+          "enum": [
+            "TECHNICAL",
+            "SOFT_SKILL"
+          ]
+        },
+        "departmentId": {
+          "type": "string"
+        }
+      }
+    },
+    "ForgotPasswordRequest": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    "LoginRequest": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 1
+        },
+        "password": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "email",
+        "password"
+      ]
+    },
+    "ResetPasswordRequest": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 1
+        },
+        "otp": {
+          "type": "string",
+          "minLength": 1
+        },
+        "newPassword": {
+          "type": "string",
+          "maxLength": 2147483647,
+          "minLength": 8
+        }
+      },
+      "required": [
+        "email",
+        "newPassword",
+        "otp"
+      ]
+    },
+    "VerifyOtpRequest": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 1
+        },
+        "otp": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "email",
+        "otp"
+      ]
+    },
+    "ScheduleInterviewRequest": {
+      "type": "object",
+      "properties": {
+        "roundType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "meetingLink": {
+          "type": "string"
+        },
+        "remarks": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "roundType",
+        "scheduledAt"
+      ]
+    },
+    "RejectApplicationRequest": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "RescheduleInterviewRequest": {
+      "type": "object",
+      "properties": {
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "meetingLink": {
+          "type": "string"
+        },
+        "remarks": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    },
+    "UpdateInterviewResultRequest": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "QUALIFIED",
+            "REJECTED"
+          ]
+        },
+        "resultRemarks": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ]
+    },
+    "CreateCompanyRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "industry": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "websiteUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "UpdateCompanyRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "industry": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "websiteUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "CreatePlacementRequest": {
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "CAMPUS",
+            "OFF_CAMPUS"
+          ]
+        },
+        "eligibility": {
+          "$ref": "#/components/schemas/EligibilityCriteriaDto"
+        },
+        "applicationDeadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "externalApplyLink": {
+          "type": "string"
+        },
+        "interviewRoundTemplates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RoundTemplateDto"
+          }
+        },
+        "packageLpa": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "companyId",
+        "title",
+        "type"
+      ]
+    },
+    "EligibilityCriteriaDto": {
+      "type": "object",
+      "properties": {
+        "minAttendancePercentage": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        },
+        "minQuizPercentage": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        },
+        "minCodingPercentage": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        },
+        "minMockInterviewRating": {
+          "type": "number",
+          "format": "double",
+          "maximum": 10,
+          "minimum": 0
+        },
+        "minStudentEvaluationScore": {
+          "type": "number",
+          "format": "double",
+          "maximum": 10,
+          "minimum": 0
+        },
+        "requireResumeApproved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RoundTemplateDto": {
+      "type": "object",
+      "properties": {
+        "roundNumber": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "UpdatePlacementRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "eligibility": {
+          "$ref": "#/components/schemas/EligibilityCriteriaDto"
+        },
+        "applicationDeadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "externalApplyLink": {
+          "type": "string"
+        },
+        "interviewRoundTemplates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RoundTemplateDto"
+          }
+        },
+        "packageLpa": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "UpdateProfileRequest": {
+      "type": "object",
+      "properties": {
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        }
+      }
+    },
+    "ChangePasswordRequest": {
+      "type": "object",
+      "properties": {
+        "currentPassword": {
+          "type": "string",
+          "minLength": 1
+        },
+        "newPassword": {
+          "type": "string",
+          "maxLength": 2147483647,
+          "minLength": 8
+        }
+      },
+      "required": [
+        "currentPassword",
+        "newPassword"
+      ]
+    },
+    "SubscribeRequest": {
+      "type": "object",
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "p256dh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "auth": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "auth",
+        "endpoint",
+        "p256dh"
+      ]
+    },
+    "Outcome": {
+      "type": "object",
+      "properties": {
+        "offeredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "offeredAt"
+      ]
+    },
+    "Completion": {
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "completionConfirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "batchId",
+        "studentId"
+      ]
+    },
+    "Review": {
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fluency": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "grammar": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "listening": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "pronunciation": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1
+        },
+        "feedback": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 0
+        }
+      },
+      "required": [
+        "batchId",
+        "feedback",
+        "studentId"
+      ]
+    },
+    "Admission": {
+      "type": "object",
+      "properties": {
+        "admittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "admittedAt"
+      ]
+    },
+    "NavigateRequest": {
+      "type": "object",
+      "properties": {
+        "questionIndex": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0
+        }
+      }
+    },
+    "SaveDraftRequest": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "JAVA",
+            "PYTHON3",
+            "CPP",
+            "C",
+            "JAVASCRIPT"
+          ]
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "language"
+      ]
+    },
+    "RunCodeRequest": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "JAVA",
+            "PYTHON3",
+            "CPP",
+            "C",
+            "JAVASCRIPT"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "language"
+      ]
+    },
+    "SubmitCodeRequest": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "JAVA",
+            "PYTHON3",
+            "CPP",
+            "C",
+            "JAVASCRIPT"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "language"
+      ]
+    },
+    "WarningEventRequest": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "TAB_SWITCH",
+            "WINDOW_MINIMIZED",
+            "FULLSCREEN_EXIT",
+            "COPY_ATTEMPT",
+            "PASTE_ATTEMPT",
+            "DEV_TOOLS_OPENED"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "AutoSaveRequest": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minProperties": 1
+        }
+      },
+      "required": [
+        "answers"
+      ]
+    },
+    "SubmitQuizRequest": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "ViolationRequest": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "TAB_SWITCH",
+            "FULLSCREEN_EXIT",
+            "COPY_ATTEMPT",
+            "PASTE_ATTEMPT",
+            "RIGHT_CLICK_ATTEMPT",
+            "FAST_SUBMISSION"
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "CreateAssessmentRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "startTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "passingMarks": {
+          "type": "number",
+          "format": "double",
+          "minimum": 0
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "allowedLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "JAVA",
+              "PYTHON3",
+              "CPP",
+              "C",
+              "JAVASCRIPT"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "allowedLanguages",
+        "batchId",
+        "endTime",
+        "startTime",
+        "title"
+      ]
+    },
+    "GenerateQuestionsRequest": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "JAVA",
+            "PYTHON3",
+            "CPP",
+            "C",
+            "JAVASCRIPT"
+          ]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "EASY",
+            "MEDIUM",
+            "HARD"
+          ]
+        },
+        "questionCount": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 20,
+          "minimum": 1
+        }
+      },
+      "required": [
+        "language",
+        "topic"
+      ]
+    },
+    "UpdateAssessmentRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "startTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "passingMarks": {
+          "type": "number",
+          "format": "double"
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "CreateQuestionRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "problemStatement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputFormat": {
+          "type": "string"
+        },
+        "outputFormat": {
+          "type": "string"
+        },
+        "constraints": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Example"
+          }
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "EASY",
+            "MEDIUM",
+            "HARD"
+          ]
+        },
+        "marks": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "timeLimitSeconds": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "memoryLimitMb": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 16
+        },
+        "allowedLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "JAVA",
+              "PYTHON3",
+              "CPP",
+              "C",
+              "JAVASCRIPT"
+            ]
+          },
+          "minItems": 1
+        },
+        "publicTestCases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TestCaseInput"
+          },
+          "minItems": 1
+        },
+        "hiddenTestCases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TestCaseInput"
+          }
+        }
+      },
+      "required": [
+        "allowedLanguages",
+        "difficulty",
+        "problemStatement",
+        "publicTestCases",
+        "title"
+      ]
+    },
+    "Example": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      }
+    },
+    "TestCaseInput": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedOutput": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "expectedOutput",
+        "input"
+      ]
+    },
+    "GenerateAssignmentRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skillType": {
+          "type": "string",
+          "enum": [
+            "TECHNICAL",
+            "SOFT_SKILL"
+          ]
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "enum": [
+            "BEGINNER",
+            "INTERMEDIATE",
+            "ADVANCED"
+          ]
+        },
+        "numberOfQuestions": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 20,
+          "minimum": 1
+        },
+        "additionalInstructions": {
+          "type": "string"
+        },
+        "dueDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "batchIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "courseId",
+        "difficultyLevel",
+        "numberOfQuestions",
+        "skillType",
+        "title",
+        "topic"
+      ]
+    },
+    "ScheduleAssignmentRequest": {
+      "type": "object",
+      "properties": {
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    },
+    "GradeSubmissionRequest": {
+      "type": "object",
+      "properties": {
+        "feedback": {
+          "type": "string"
+        },
+        "rating": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1
+        }
+      },
+      "required": [
+        "rating"
+      ]
+    },
+    "MarkAttendanceRequest": {
+      "type": "object",
+      "properties": {
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StudentAttendanceEntry"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "batchId",
+        "date",
+        "entries"
+      ]
+    },
+    "StudentAttendanceEntry": {
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PRESENT",
+            "ABSENT",
+            "LATE"
+          ]
+        },
+        "remarks": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "studentId"
+      ]
+    },
+    "CreateMockInterviewRequest": {
+      "type": "object",
+      "properties": {
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "studentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "interviewType": {
+          "type": "string",
+          "enum": [
+            "TECHNICAL",
+            "HR",
+            "SOFT_SKILLS"
+          ]
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "meetingLink": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "batchId",
+        "interviewType",
+        "scheduledAt",
+        "studentIds"
+      ]
+    },
+    "CancelMockInterviewRequest": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "MockInterviewEvaluationRequest": {
+      "type": "object",
+      "properties": {
+        "scores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minProperties": 1
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weaknesses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "improvementSuggestions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "additionalComments": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scores"
+      ]
+    },
+    "RescheduleMockInterviewRequest": {
+      "type": "object",
+      "properties": {
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "meetingLink": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    },
+    "GenerateQuizRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subTopics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "EASY",
+            "MEDIUM",
+            "HARD"
+          ]
+        },
+        "questionCount": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 100,
+          "minimum": 1
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "passingPercentage": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        },
+        "batchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "type": "string"
+        },
+        "questionTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "MCQ",
+              "TRUE_FALSE",
+              "MULTIPLE_SELECT",
+              "FILL_BLANK",
+              "SHORT_ANSWER"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "batchId",
+        "difficulty",
+        "prompt",
+        "questionTypes",
+        "topic"
+      ]
+    },
+    "UpdateQuizRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1
+        },
+        "passingPercentage": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        }
+      }
+    },
+    "AddQuestionRequest": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "$ref": "#/components/schemas/Question"
+        }
+      },
+      "required": [
+        "question"
+      ]
+    },
+    "Question": {
+      "type": "object",
+      "properties": {
+        "questionText": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "correctAnswer": {
+          "type": "string"
+        },
+        "correctAnswers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "MCQ",
+            "TRUE_FALSE",
+            "MULTIPLE_SELECT",
+            "FILL_BLANK",
+            "SHORT_ANSWER"
+          ]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "EASY",
+            "MEDIUM",
+            "HARD"
+          ]
+        },
+        "marks": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "EditQuestionRequest": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "$ref": "#/components/schemas/Question"
+        }
+      },
+      "required": [
+        "question"
+      ]
+    },
+    "RegenerateQuestionRequest": {
+      "type": "object",
+      "properties": {
+        "additionalInstruction": {
+          "type": "string"
+        }
+      }
+    },
+    "UpdateEvaluationRequest": {
+      "type": "object",
+      "properties": {
+        "skillScores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minProperties": 1
+        },
+        "remarks": {
+          "type": "string"
+        },
+        "finalEligibleOverride": {
+          "type": "boolean"
+        },
+        "overrideReason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "remarks",
+        "skillScores"
+      ]
+    },
+    "SubmitEvaluationRequest": {
+      "type": "object",
+      "properties": {
+        "skillScores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minProperties": 1
+        },
+        "remarks": {
+          "type": "string"
+        },
+        "finalEligibleOverride": {
+          "type": "boolean"
+        },
+        "overrideReason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "remarks",
+        "skillScores"
+      ]
+    },
+    "ReviewResumeRequest": {
+      "type": "object",
+      "properties": {
+        "suggestions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "score": {
+          "type": "number",
+          "format": "double",
+          "maximum": 100,
+          "minimum": 0
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING_REVIEW",
+            "NEEDS_CHANGES",
+            "APPROVED"
+          ]
+        }
+      },
+      "required": [
+        "score",
+        "status",
+        "suggestions"
+      ]
+    },
+    "StudyMaterialRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "skillType": {
+          "type": "string",
+          "enum": [
+            "TECHNICAL",
+            "SOFT_SKILL"
+          ]
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "enum": [
+            "BEGINNER",
+            "INTERMEDIATE",
+            "ADVANCED"
+          ]
+        },
+        "contentType": {
+          "type": "string",
+          "enum": [
+            "PDF",
+            "PPT",
+            "DOCX",
+            "ZIP",
+            "RECORDED_SESSION",
+            "VIDEO_LINK",
+            "EXTERNAL_RESOURCE_LINK"
+          ]
+        },
+        "externalUrl": {
+          "type": "string"
+        },
+        "batchIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "visibleFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "publishOption": {
+          "type": "string",
+          "enum": [
+            "SAVE_AS_DRAFT",
+            "PUBLISH_NOW",
+            "SCHEDULE_PUBLISH"
+          ]
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "contentType",
+        "courseId",
+        "difficultyLevel",
+        "publishOption",
+        "skillType",
+        "title"
+      ]
+    },
+    "SchedulePublishRequest": {
+      "type": "object",
+      "properties": {
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    }
+  },
+  "threshold": 70
+}

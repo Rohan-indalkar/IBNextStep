@@ -1,42 +1,37 @@
-import { useEffect, useState } from 'react';
-import { Card, CardContent, Typography, Box, Chip, TextField, Button, Grid, IconButton } from '@mui/material';
-import { Close as CloseIcon } from '@mui/icons-material';
-import AppShell from '../../components/AppShell';
-import AdminSidebar from '../../components/AdminSidebar';
-import PageHeader from '../../components/PageHeader';
-import { LoadingState, ErrorState } from '../../components/States';
-import { useToast } from '../../context/ToastContext';
-import { getAllRubricConfigs, updateRubricConfig } from '../../api/evaluationRubric';
+import { useCallback, useEffect, useState } from 'react';
+import PageHeader from '../../components/admin/PageHeader';
+import { ErrorState, CardSkeleton } from '../../components/admin/States';
+import Button from '../../components/Button';
+import Toast from '../../components/Toast';
+import * as rubricApi from '../../api/rubricApi';
+import { formatDateTime, titleCase } from '../../utils/format';
+import { IconPlus, IconTrash } from '../../components/admin/icons';
 
-function RubricCard({ label, config, onSaved }) {
-  const toast = useToast();
-  const [skills, setSkills] = useState(config.skills);
+function RubricCard({ rubric, onSave }) {
+  const [skills, setSkills] = useState(rubric.skills || []);
   const [newSkill, setNewSkill] = useState('');
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   function addSkill() {
-    const trimmed = newSkill.trim();
-    if (!trimmed || skills.includes(trimmed)) return;
-    setSkills((s) => [...s, trimmed]);
+    if (!newSkill.trim()) return;
+    setSkills((prev) => [...prev, newSkill.trim()]);
     setNewSkill('');
   }
 
-  function removeSkill(skill) {
-    setSkills((s) => s.filter((x) => x !== skill));
+  function removeSkill(idx) {
+    setSkills((prev) => prev.filter((_, i) => i !== idx));
   }
 
   async function handleSave() {
-    setError('');
-    if (skills.length < 3) {
-      setError('A rubric needs at least 3 distinct skills.');
+    if (skills.length === 0) {
+      setError('At least one skill is required.');
       return;
     }
     setSaving(true);
+    setError('');
     try {
-      await updateRubricConfig(config.trainerType, skills);
-      toast.success(`${label} saved.`);
-      onSaved();
+      await onSave(rubric.trainerType, skills);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -45,89 +40,107 @@ function RubricCard({ label, config, onSaved }) {
   }
 
   return (
-    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <CardContent sx={{ flexGrow: 1 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Typography variant="h6">{label}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {config.customized ? `Customised${config.updatedByAdminName ? ` by ${config.updatedByAdminName}` : ''}` : 'Using default'}
-          </Typography>
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Skills scored (0–10) each time a trainer submits an evaluation. Already-submitted evaluations keep the
-          skill names they were scored against.
-        </Typography>
-
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-          {skills.map((s) => (
-            <Chip
-              key={s}
-              label={s}
-              onDelete={() => removeSkill(s)}
-              deleteIcon={<CloseIcon fontSize="small" />}
-              color="default"
-            />
+    <div className="admin-card">
+      <div className="admin-card-head">
+        <span className="admin-card-title">{titleCase(rubric.trainerType)} Trainer Rubric</span>
+        <span className={`admin-badge ${rubric.customized ? 'success' : 'neutral'}`}>{rubric.customized ? 'Customized' : 'Default'}</span>
+      </div>
+      <div className="admin-card-body">
+        {error && <p className="error-text" style={{ marginBottom: 12 }}>{error}</p>}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          {skills.map((s, i) => (
+            <span key={i} className="admin-tag-chip">
+              {s}
+              <button onClick={() => removeSkill(i)} aria-label={`Remove ${s}`}>
+                <IconTrash width={12} height={12} />
+              </button>
+            </span>
           ))}
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-          <TextField
-            size="small"
-            fullWidth
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <input
+            placeholder="Add evaluation skill…"
             value={newSkill}
             onChange={(e) => setNewSkill(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
-            placeholder="Add a skill…"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addSkill();
+              }
+            }}
           />
-          <Button variant="outlined" onClick={addSkill}>
-            Add
+          <Button variant="outline" onClick={addSkill}>
+            <IconPlus width={14} height={14} /> Add
           </Button>
-        </Box>
-
-        {error && <Typography color="error" variant="body2" sx={{ mb: 1.5 }}>{error}</Typography>}
-        <Button variant="contained" color="primary" onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving…' : 'Save rubric'}
+        </div>
+        {rubric.updatedAt && (
+          <p className="hint-text" style={{ marginBottom: 12 }}>
+            Last updated {formatDateTime(rubric.updatedAt)}{rubric.updatedByAdminName ? ` by ${rubric.updatedByAdminName}` : ''}
+          </p>
+        )}
+        <Button variant="primary" onClick={handleSave} disabled={saving}>
+          {saving ? 'Saving…' : 'Save Rubric'}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
 export default function EvaluationRubrics() {
-  const [configs, setConfigs] = useState(null);
-  const [error, setError] = useState('');
+  const [rubrics, setRubrics] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [toast, setToast] = useState(null);
 
-  function load() {
+  const load = useCallback(async () => {
     setLoading(true);
-    getAllRubricConfigs()
-      .then((res) => setConfigs(res.data.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    setError(null);
+    try {
+      const res = await rubricApi.getAllRubrics();
+      setRubrics(res.data.data || []);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function handleSave(trainerType, skills) {
+    await rubricApi.updateRubric(trainerType, skills);
+    setToast({ type: 'success', message: 'Rubric updated.' });
+    load();
   }
 
-  useEffect(load, []);
-
   return (
-    <AppShell roleLabel="Administrator" sidebar={<AdminSidebar />}>
-      <PageHeader title="Evaluation rubrics" subtitle="The skill sets trainers score students against, per trainer type." />
+    <div>
+      <PageHeader title="Evaluation Rubrics" subtitle="Define the skills trainers evaluate students on, by trainer type." />
+
       {loading ? (
-        <LoadingState rows={2} />
+        <div className="admin-grid-2">
+          <CardSkeleton height={220} />
+          <CardSkeleton height={220} />
+        </div>
       ) : error ? (
-        <ErrorState message={error} onRetry={load} />
+        <div className="admin-card">
+          <ErrorState error={error} onRetry={load} />
+        </div>
+      ) : rubrics.length === 0 ? (
+        <div className="admin-card">
+          <ErrorState error={{ message: 'No rubric configuration found.' }} onRetry={load} />
+        </div>
       ) : (
-        <Grid container spacing={3}>
-          {configs.map((c) => (
-            <Grid item xs={12} md={6} key={c.trainerType}>
-              <RubricCard
-                label={c.trainerType === 'SOFT_SKILL' ? 'Soft Skill rubric' : 'Technical rubric'}
-                config={c}
-                onSaved={load}
-              />
-            </Grid>
+        <div className="admin-grid-2">
+          {rubrics.map((r) => (
+            <RubricCard key={r.trainerType} rubric={r} onSave={handleSave} />
           ))}
-        </Grid>
+        </div>
       )}
-    </AppShell>
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
   );
 }

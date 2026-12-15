@@ -31,11 +31,13 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final org.springframework.transaction.support.TransactionTemplate transactions;
     private final PasswordEncoder passwordEncoder;
     private final OtpGenerator otpGenerator;
     private final EmailService emailService;
     private final AuditLogService auditLogService;
 
+    @org.springframework.transaction.annotation.Transactional
     public UserResponse createUser(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("A user with this email already exists");
@@ -59,7 +61,7 @@ public class UserService {
                 .createdAt(Instant.now())
                 .build();
 
-        user = userRepository.save(user);
+        user = userRepository.saveAndFlush(user);
         emailService.sendNewAccountCredentials(user.getEmail(), tempPassword);
         audit("USER_CREATED", "Created " + user.getRole() + " account: " + user.getEmail());
 
@@ -85,6 +87,7 @@ public class UserService {
         return UserResponse.from(user);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void resetPassword(String id) {
         User user = getOrThrow(id);
         String tempPassword = otpGenerator.generateTempPassword();
@@ -144,10 +147,14 @@ public class UserService {
                     String deptVal = parser.getHeaderNames().contains("departmentId") ? record.get("departmentId") : null;
                     req.setDepartmentId(deptVal);
 
-                    createUser(req);
+                    transactions.executeWithoutResult(status -> createUser(req));
                     result.recordSuccess();
-                } catch (Exception e) {
+                } catch (org.springframework.mail.MailException e) {
+                    result.recordFailure(rowNum, "Account email could not be delivered");
+                } catch (BadRequestException e) {
                     result.recordFailure(rowNum, e.getMessage());
+                } catch (Exception e) {
+                    result.recordFailure(rowNum, "Could not create this account");
                 }
             }
         } catch (IOException e) {

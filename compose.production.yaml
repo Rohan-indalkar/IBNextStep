@@ -1,0 +1,26 @@
+services:
+  mysql:
+    ports: !reset []
+  backend:
+    environment:
+      APP_ALLOWED_ORIGINS: https://${DOMAIN:?Set DOMAIN in .env}
+      PISTON_BASE_URL: ${PISTON_BASE_URL:?Set the private runner URL}
+  web:
+    ports: !reset []
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - gateway-config:/config
+volumes:
+  certificates:
+  gateway-config:

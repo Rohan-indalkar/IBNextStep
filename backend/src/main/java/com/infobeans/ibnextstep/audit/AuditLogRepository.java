@@ -2,9 +2,9 @@ package com.infobeans.ibnextstep.audit;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface AuditLogRepository extends MongoRepository<AuditLog, String> {
+public interface AuditLogRepository extends JpaRepository<AuditLog, String> {
 
     Page<AuditLog> findByActionContainingIgnoreCaseOrUserEmailContainingIgnoreCase(
             String action, String userEmail, Pageable pageable);

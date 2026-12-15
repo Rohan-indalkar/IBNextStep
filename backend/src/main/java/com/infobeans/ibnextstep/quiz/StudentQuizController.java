@@ -23,14 +23,25 @@ public class StudentQuizController {
 
     private final StudentQuizService studentQuizService;
 
+    public record Instructions(String id, String title, String topic, Difficulty difficulty,
+                               int questionCount, int durationMinutes, double passingPercentage,
+                               String batchId, String language, List<QuestionType> questionTypes,
+                               QuizStatus status, java.time.Instant publishedAt) {
+        static Instructions from(Quiz quiz) {
+            return new Instructions(quiz.getId(),quiz.getTitle(),quiz.getTopic(),quiz.getDifficulty(),
+                    quiz.getQuestionCount(),quiz.getDurationMinutes(),quiz.getPassingPercentage(),
+                    quiz.getBatchId(),quiz.getLanguage(),quiz.getQuestionTypes(),quiz.getStatus(),quiz.getPublishedAt());
+        }
+    }
+
     @GetMapping
-    public ApiResponse<List<Quiz>> listAssigned(Authentication auth) {
-        return ApiResponse.success(studentQuizService.listAssigned(auth.getName()));
+    public ApiResponse<List<Instructions>> listAssigned(Authentication auth) {
+        return ApiResponse.success(studentQuizService.listAssigned(auth.getName()).stream().map(Instructions::from).toList());
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<Quiz> getInstructions(@PathVariable String id, Authentication auth) {
-        return ApiResponse.success(studentQuizService.getInstructions(auth.getName(), id));
+    public ApiResponse<Instructions> getInstructions(@PathVariable String id, Authentication auth) {
+        return ApiResponse.success(Instructions.from(studentQuizService.getInstructions(auth.getName(), id)));
     }
 
     @PostMapping("/{id}/start")

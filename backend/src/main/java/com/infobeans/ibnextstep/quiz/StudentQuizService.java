@@ -320,6 +320,9 @@ public class StudentQuizService {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz not found: " + quizId));
 
+        if (quiz.getStatus() != QuizStatus.PUBLISHED) {
+            throw new ResourceNotFoundException("Quiz not published");
+        }
         List<Batch> myBatches = batchRepository.findByStudentIdsContaining(student.getId());
         boolean assigned = myBatches.stream().anyMatch(b -> b.getId().equals(quiz.getBatchId()));
         if (!assigned) {

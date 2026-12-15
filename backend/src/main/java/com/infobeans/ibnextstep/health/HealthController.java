@@ -2,7 +2,7 @@ package com.infobeans.ibnextstep.health;
 
 import com.infobeans.ibnextstep.common.ApiResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,17 +14,17 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class HealthController {
 
-    private final MongoTemplate mongoTemplate;
+    private final JdbcTemplate jdbc;
 
     @GetMapping
     public ApiResponse<Map<String, String>> health() {
-        String mongoStatus;
+        String databaseStatus;
         try {
-            mongoTemplate.getDb().runCommand(new org.bson.Document("ping", 1));
-            mongoStatus = "UP";
+            jdbc.queryForObject("SELECT 1", Integer.class);
+            databaseStatus = "UP";
         } catch (Exception e) {
-            mongoStatus = "DOWN";
+            databaseStatus = "DOWN";
         }
-        return ApiResponse.success(Map.of("app", "UP", "mongodb", mongoStatus));
+        return ApiResponse.success(Map.of("app", "UP", "mysql", databaseStatus));
     }
 }

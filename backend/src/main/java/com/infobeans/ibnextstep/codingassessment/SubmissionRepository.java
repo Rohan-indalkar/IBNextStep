@@ -1,11 +1,15 @@
 package com.infobeans.ibnextstep.codingassessment;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface SubmissionRepository extends MongoRepository<Submission, String> {
+public interface SubmissionRepository extends JpaRepository<Submission, String> {
+    @org.springframework.data.jpa.repository.Query(
+            "select max(s.marksAwarded) from Submission s where s.sessionId = ?1 and s.runOnly = false group by s.questionId")
+    List<Double> bestMarksByQuestion(String sessionId);
+
     List<Submission> findBySessionIdAndQuestionId(String sessionId, String questionId);
     Optional<Submission> findTopBySessionIdAndQuestionIdAndRunOnlyFalseOrderByCreatedAtDesc(String sessionId, String questionId);
     List<Submission> findByAssessmentIdAndStudentIdAndRunOnlyFalse(String assessmentId, String studentId);

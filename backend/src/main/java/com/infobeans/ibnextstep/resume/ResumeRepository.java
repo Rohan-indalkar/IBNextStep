@@ -1,11 +1,11 @@
 package com.infobeans.ibnextstep.resume;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ResumeRepository extends MongoRepository<Resume, String> {
+public interface ResumeRepository extends JpaRepository<Resume, String> {
     Optional<Resume> findByStudentId(String studentId);
     List<Resume> findByCurrentStatus(ResumeStatus status);
 }

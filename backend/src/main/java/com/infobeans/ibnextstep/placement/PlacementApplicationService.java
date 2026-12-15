@@ -393,6 +393,8 @@ public class PlacementApplicationService {
                 .rejectedAt(a.getRejectedAt())
                 .rejectionReason(a.getRejectionReason())
                 .selectedAt(a.getSelectedAt())
+                .offeredAt(a.getOfferedAt())
+                .joinedAt(a.getJoinedAt())
                 .build();
     }
 }

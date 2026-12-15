@@ -1,252 +1,159 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, TextField, MenuItem, Stack, Typography, InputAdornment } from '@mui/material';
-import { SearchOutlined } from '@mui/icons-material';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
-import AppShell from '../../components/AppShell';
-import AdminSidebar from '../../components/AdminSidebar';
-import PageHeader from '../../components/PageHeader';
-import DataTable from '../../components/DataTable';
-import Modal from '../../components/Modal';
-import StatusBadge from '../../components/StatusBadge';
-import ActionMenu from '../../components/ActionMenu';
-import { ErrorState } from '../../components/States';
-import { useConfirm } from '../../components/ConfirmDialog';
-import { useToast } from '../../context/ToastContext';
+import PageHeader from '../../components/admin/PageHeader';
+import Toolbar, { SearchInput } from '../../components/admin/Toolbar';
+import DataTable from '../../components/admin/DataTable';
+import ActionMenu from '../../components/admin/ActionMenu';
+import StatusBadge from '../../components/admin/StatusBadge';
+import { ConfirmDialog } from '../../components/admin/Modal';
+import BatchFormModal from '../../components/admin/BatchFormModal';
+import Button from '../../components/Button';
+import Toast from '../../components/Toast';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-import { searchBatches, createBatch, deactivateBatch } from '../../api/batch';
-import { searchCourses } from '../../api/course';
+import usePagedResource from '../../hooks/usePagedResource';
+import useCourseOptions from '../../hooks/useCourseOptions';
+import * as batchApi from '../../api/batchApi';
+import { formatDate } from '../../utils/format';
+import { IconPlus, IconEye, IconEdit, IconBatch } from '../../components/admin/icons';
 
 export default function Batches() {
   const navigate = useNavigate();
-  const confirm = useConfirm();
-  const toast = useToast();
-
-  const [rows, setRows] = useState([]);
+  const { courses } = useCourseOptions();
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query);
   const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [nameFilter, setNameFilter] = useState('');
-  const debouncedName = useDebouncedValue(nameFilter, 350);
-  const [courseFilter, setCourseFilter] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const pageSize = 10;
 
-  const [courses, setCourses] = useState([]);
+  const { items, pageNumber, totalPages, totalElements, loading, error, refetch } = usePagedResource(batchApi.searchBatches, {
+    name: debouncedQuery,
+    page,
+    size: pageSize,
+  });
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [courseId, setCourseId] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setError('');
-    searchBatches({
-      name: debouncedName || undefined,
-      courseId: courseFilter || undefined,
-      page,
-      size: 10,
-    })
-      .then((res) => {
-        const paged = res.data.data;
-        setRows(paged.content);
-        setTotalPages(paged.totalPages);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [debouncedName, courseFilter, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedName, courseFilter]);
-
-  useEffect(() => {
-    searchCourses({ page: 0, size: 100 })
-      .then((res) => setCourses(res.data.data.content))
-      .catch(() => {});
-  }, []);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState('create');
+  const [activeBatch, setActiveBatch] = useState(null);
+  const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [deactivateLoading, setDeactivateLoading] = useState(false);
+  const [toast, setToast] = useState(null);
 
   function openCreate() {
-    setName('');
-    setCourseId('');
-    setStartDate('');
-    setEndDate('');
-    setFormError('');
-    setCreateOpen(true);
+    setFormMode('create');
+    setActiveBatch(null);
+    setFormOpen(true);
   }
 
-  async function handleCreate(e) {
-    e.preventDefault();
-    setFormError('');
-    setSaving(true);
+  function openEdit(batch) {
+    setFormMode('edit');
+    setActiveBatch(batch);
+    setFormOpen(true);
+  }
+
+  async function handleDeactivate() {
+    setDeactivateLoading(true);
     try {
-      await createBatch({
-        name,
-        courseId,
-        startDate: startDate || null,
-        endDate: endDate || null,
-      });
-      toast.success('Batch created.');
-      setCreateOpen(false);
-      load();
+      await batchApi.deactivateBatch(deactivateTarget.id);
+      setToast({ type: 'success', message: 'Batch deactivated.' });
+      setDeactivateTarget(null);
+      refetch();
     } catch (err) {
-      setFormError(err.message);
+      setToast({ type: 'error', message: err.message });
     } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDeactivate(b) {
-    const ok = await confirm(`Deactivate ${b.name}? Active students will no longer see this batch.`, {
-      title: 'Deactivate batch?',
-      tone: 'danger',
-    });
-    if (!ok) return;
-    try {
-      await deactivateBatch(b.id);
-      toast.success('Batch deactivated.');
-      load();
-    } catch (err) {
-      setError(err.message);
+      setDeactivateLoading(false);
     }
   }
 
   const columns = [
-    { key: 'name', header: 'Name' },
-    { key: 'courseName', header: 'Course', render: (r) => r.courseName || '—' },
     {
-      key: 'dates',
-      header: 'Dates',
-      render: (r) => (r.startDate ? `${r.startDate} to ${r.endDate || 'ongoing'}` : '—'),
+      key: 'name',
+      header: 'Batch',
+      render: (b) => (
+        <div className="admin-cell-primary">
+          <span className="admin-row-avatar">
+            <IconBatch width={15} height={15} />
+          </span>
+          <div className="admin-cell-name">{b.name}</div>
+        </div>
+      ),
     },
-    { key: 'studentCount', header: 'Students', render: (r) => r.studentCount ?? 0 },
-    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'course', header: 'Course', render: (b) => courses.find((c) => c.id === b.courseId)?.name || '—' },
+    { key: 'students', header: 'Students', render: (b) => b.studentIds?.length || 0 },
+    { key: 'startDate', header: 'Start', render: (b) => formatDate(b.startDate) },
+    { key: 'endDate', header: 'End', render: (b) => formatDate(b.endDate) },
+    { key: 'status', header: 'Status', render: (b) => <StatusBadge value={b.status} /> },
     {
       key: 'actions',
       header: '',
-      align: 'right',
-      render: (r) => (
+      width: 56,
+      render: (b) => (
         <ActionMenu
-          items={[
-            { label: 'Manage batch', icon: <SettingsOutlinedIcon fontSize="small" />, onClick: () => navigate(`/app/admin/batches/${r.id}`) },
-            r.status === 'ACTIVE' && { label: 'Deactivate batch', icon: <BlockOutlinedIcon fontSize="small" />, color: 'error', onClick: () => handleDeactivate(r) },
-          ].filter(Boolean)}
+          actions={[
+            { label: 'View', icon: <IconEye width={14} height={14} />, onClick: () => navigate(`/admin/batches/${b.id}`) },
+            { label: 'Edit', icon: <IconEdit width={14} height={14} />, onClick: () => openEdit(b) },
+            ...(b.status === 'ACTIVE'
+              ? [{ label: 'Deactivate', danger: true, onClick: () => setDeactivateTarget(b) }]
+              : []),
+          ]}
         />
       ),
     },
   ];
 
   return (
-    <AppShell roleLabel="Administrator" sidebar={<AdminSidebar />}>
+    <div>
       <PageHeader
         title="Batches"
-        subtitle="Trainer assignments, timetables and student rosters for each cohort."
+        subtitle="Manage training batches, trainers, students and timetables."
         actions={
-          <Button variant="contained" color="primary" onClick={openCreate}>
-            + New batch
+          <Button variant="primary" onClick={openCreate}>
+            <IconPlus width={15} height={15} /> Add Batch
           </Button>
         }
       />
 
-      <Box sx={{ mb: 2, maxWidth: 320 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Search by name…"
-          value={nameFilter}
-          onChange={(e) => setNameFilter(e.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlined fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ bgcolor: 'background.paper' }}
-        />
-      </Box>
-
-      {error ? (
-        <ErrorState message={error} onRetry={load} />
-      ) : (
+      <div className="admin-card">
+        <Toolbar>
+          <SearchInput value={query} onChange={(v) => { setQuery(v); setPage(0); }} placeholder="Search batches…" />
+        </Toolbar>
         <DataTable
           columns={columns}
-          rows={rows}
+          rows={items}
           loading={loading}
-          emptyLabel="No batches yet — create one to get started."
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
+          error={error}
+          onRetry={refetch}
+          getRowKey={(b) => b.id}
+          emptyTitle="No batches found"
+          emptyDescription="Try changing your search or create the first batch."
+          emptyAction={{ label: 'Add Batch', onClick: openCreate }}
+          pagination={{ pageNumber, totalPages, totalElements, pageSize, onPageChange: setPage }}
         />
-      )}
+      </div>
 
-      <Modal open={createOpen} title="New batch" onClose={() => setCreateOpen(false)}>
-        <Box component="form" onSubmit={handleCreate} sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <TextField
-            label="Name *"
-            required
-            fullWidth
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            size="small"
-          />
-          <TextField
-            select
-            label="Course *"
-            required
-            fullWidth
-            value={courseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            size="small"
-          >
-            <MenuItem value="" disabled>Select a course…</MenuItem>
-            {courses.map((c) => (
-              <MenuItem key={c.id} value={c.id}>
-                {c.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            label="Start date"
-            type="date"
-            fullWidth
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            size="small"
-          />
-          <TextField
-            label="End date (optional)"
-            type="date"
-            fullWidth
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            size="small"
-          />
+      <BatchFormModal
+        open={formOpen}
+        mode={formMode}
+        batch={activeBatch}
+        onClose={() => setFormOpen(false)}
+        onSubmit={(payload) => (formMode === 'edit' ? batchApi.updateBatch(activeBatch.id, payload) : batchApi.createBatch(payload))}
+        onSuccess={() => {
+          setFormOpen(false);
+          setToast({ type: 'success', message: formMode === 'edit' ? 'Batch updated.' : 'Batch created.' });
+          refetch();
+        }}
+      />
 
-          {formError && <Typography color="error" variant="body2">{formError}</Typography>}
+      <ConfirmDialog
+        open={!!deactivateTarget}
+        title="Deactivate Batch?"
+        description={`"${deactivateTarget?.name}" will be marked inactive. Students and trainers will stay linked to it for history.`}
+        confirmLabel="Deactivate"
+        danger
+        loading={deactivateLoading}
+        onConfirm={handleDeactivate}
+        onClose={() => setDeactivateTarget(null)}
+      />
 
-          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'flex-end', mt: 1 }}>
-            <Button type="button" variant="outlined" color="inherit" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="contained" color="primary" disabled={saving}>
-              {saving ? 'Creating…' : 'Create batch'}
-            </Button>
-          </Box>
-        </Box>
-      </Modal>
-    </AppShell>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
   );
 }

@@ -1,49 +1,48 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
+import Toast from '../components/Toast';
 
-const ToastContext = createContext(null);
-
+import { ToastContext } from './alerts';
 export function ToastProvider({ children }) {
-  const [toasts, setToasts] = useState([]);
-  const idRef = useRef(0);
+  const [toast, setToast] = useState(null);
 
-  const dismiss = useCallback((id) => {
-    setToasts((t) => t.filter((x) => x.id !== id));
-  }, []);
+  const show = useCallback((message, type = 'success') => setToast({ message, type }), []);
+  const clear = useCallback(() => setToast(null), []);
 
-  const showToast = useCallback(
-    (message, type = 'default', duration = 4000) => {
-      const id = ++idRef.current;
-      setToasts((t) => [...t, { id, message, type }]);
-      if (duration > 0) {
-        setTimeout(() => dismiss(id), duration);
-      }
-      return id;
-    },
-    [dismiss]
-  );
-
-  const toast = {
-    show: showToast,
-    success: (msg, duration) => showToast(msg, 'success', duration),
-    error: (msg, duration) => showToast(msg, 'error', duration),
-  };
+  const value = useMemo(() => ({ show, clear }), [show, clear]);
 
   return (
-    <ToastContext.Provider value={toast}>
+    <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-stack" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.type === 'success' ? 'toast-success' : t.type === 'error' ? 'toast-error' : ''}`}>
-            {t.message}
-          </div>
-        ))}
-      </div>
+      <Toast toast={toast} onDismiss={clear} />
     </ToastContext.Provider>
   );
 }
 
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used within ToastProvider');
-  return ctx;
+// Listen for global toast events so non-React code (e.g. axios interceptors)
+// can trigger user-visible notifications.
+export function ToastProviderWithGlobalListener({ children }) {
+  const [toast, setToast] = useState(null);
+
+  const show = useCallback((message, type = 'success') => setToast({ message, type }), []);
+  const clear = useCallback(() => setToast(null), []);
+
+  const value = useMemo(() => ({ show, clear }), [show, clear]);
+
+  useEffect(() => {
+    function handler(e) {
+      const { message, type } = e.detail || {};
+      if (message) setToast({ message, type: type || 'error' });
+    }
+    window.addEventListener('app-toast', handler);
+    return () => window.removeEventListener('app-toast', handler);
+  }, []);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <Toast toast={toast} onDismiss={clear} />
+    </ToastContext.Provider>
+  );
 }
+
+ToastProviderWithGlobalListener.displayName = 'ToastProviderWithGlobalListener';

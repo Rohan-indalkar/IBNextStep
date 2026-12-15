@@ -4,8 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -13,21 +14,28 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "audit_logs")
+@Entity
+@Table(name = "audit_logs")
 public class AuditLog 
 {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String userId;
     private String userEmail;
+    @Column(columnDefinition = "longtext")
     private String role;
 
     private String action;
 
+    @Column(columnDefinition = "longtext")
     private String details;
 
+    @Column(columnDefinition = "longtext")
     private String ipAddress;
 
     private Instant timestamp;

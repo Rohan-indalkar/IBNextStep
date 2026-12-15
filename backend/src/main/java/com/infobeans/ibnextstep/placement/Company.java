@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -21,31 +19,40 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "companies")
+@Entity
+@Table(name = "companies", indexes = {@Index(columnList = "name")})
 public class Company {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
     private String name;
 
+    @Column(columnDefinition = "longtext")
     private String description;
+    @Column(columnDefinition = "longtext")
     private String industry;
+    @Column(columnDefinition = "longtext")
     private String location;
+    @Column(columnDefinition = "longtext")
     private String websiteUrl;
 
     /** Relative path from FileStorageService — same pattern used elsewhere in the app. */
+    @Column(columnDefinition = "longtext")
     private String logoPath;
 
     @Builder.Default
     private boolean active = true;
 
+    @Column(length = 64)
     private String createdByHrId;
+    @Column(columnDefinition = "longtext")
     private String createdByHrName;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 }

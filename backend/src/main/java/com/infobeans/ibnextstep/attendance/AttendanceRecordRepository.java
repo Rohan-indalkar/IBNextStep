@@ -1,12 +1,12 @@
 package com.infobeans.ibnextstep.attendance;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-public interface AttendanceRecordRepository extends MongoRepository<AttendanceRecord, String> {
+public interface AttendanceRecordRepository extends JpaRepository<AttendanceRecord, String> {
 
     Optional<AttendanceRecord> findByBatchIdAndStudentIdAndDate(String batchId, String studentId, LocalDate date);
 

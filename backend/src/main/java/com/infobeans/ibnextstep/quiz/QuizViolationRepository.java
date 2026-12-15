@@ -1,9 +1,9 @@
 package com.infobeans.ibnextstep.quiz;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface QuizViolationRepository extends MongoRepository<QuizViolation, String> {
+public interface QuizViolationRepository extends JpaRepository<QuizViolation, String> {
     List<QuizViolation> findByAttemptId(String attemptId);
 }

@@ -4,8 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -13,24 +14,33 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "assessmentsession")
+@Entity
+@Table(name = "assessmentsession")
 public class AssessmentSession {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String assessmentId;
+    @Column(length = 64)
     private String studentId;
     private int attemptNumber;
 
+    @Enumerated(EnumType.STRING)
     private SessionStatus status;
     private int currentQuestionIndex;
 
     private Instant startedAt;
     private Instant submittedAt;
 
+    @Column(columnDefinition = "longtext")
     private String ipAddress;
+    @Column(columnDefinition = "longtext")
     private String browser;
+    @Column(columnDefinition = "longtext")
     private String operatingSystem;
 
     private int tabSwitchCount;
@@ -45,6 +55,7 @@ public class AssessmentSession {
     private boolean needsReview;
 
     /** questionId -> the student's in-progress code for that question, saved via "Save Draft" without being compiled/graded. */
+    @JdbcTypeCode(SqlTypes.JSON)
     private java.util.Map<String, DraftCode> drafts;
 
     @Data

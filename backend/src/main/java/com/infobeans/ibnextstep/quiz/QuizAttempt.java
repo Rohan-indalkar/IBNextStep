@@ -7,8 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -26,27 +27,37 @@ import java.util.Map;
 
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "quiz_attempt")
+@Entity
+@Table(name = "quiz_attempt")
 public class QuizAttempt {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String quizId;
+    @Column(length = 64)
     private String studentId;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<AssignedQuestion> assignedQuestions;
 
     /** questionBankId (or synthetic id) -> the student's currently saved answer(s), updated by autosave. */
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, List<String>> savedAnswers;
 
+    @Enumerated(EnumType.STRING)
     private AttemptStatus status;
 
     private Instant startedAt;
     private Instant submittedAt;
     private Instant lastAutoSaveAt;
 
+    @Column(columnDefinition = "longtext")
     private String ipAddress;
+    @Column(columnDefinition = "longtext")
     private String userAgent;
 
     private int tabSwitchCount;

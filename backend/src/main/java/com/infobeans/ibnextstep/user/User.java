@@ -4,12 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.Field;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -17,38 +14,47 @@ import java.time.Instant;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "users")
+@Entity
+@Table(name = "users")
 public class User {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(columnDefinition = "longtext")
     private String firstName;
+    @Column(columnDefinition = "longtext")
     private String lastName;
 
-    @Indexed(unique = true)
+    @Column(unique = true, length = 255)
     private String email;
 
     /** BCrypt-hashed. Never returned in any response DTO. */
+    @Column(columnDefinition = "longtext")
     private String password;
 
+    @Enumerated(EnumType.STRING)
     private Role role;
 
     /** Only set when role == TRAINER. */
+    @Enumerated(EnumType.STRING)
     private TrainerType trainerType;
 
+    @Enumerated(EnumType.STRING)
     private UserStatus status;
 
     // --- Department linkage (Admin's Org Settings) ---
+    @Column(length = 64)
     private String departmentId;
 
 
     // --- Password reset / OTP tracking ---
-    @Field("otp_code")
+    @Column(columnDefinition = "longtext")
     private String otpCode;
-    @Field("otp_expiry")
     private Instant otpExpiry;
-    @Field("otp_purpose")
+    @Enumerated(EnumType.STRING)
     private OtpPurpose otpPurpose;
 
     private boolean mustChangePassword;
@@ -59,10 +65,10 @@ public class User {
     private Double placementReadinessScore;
     private Instant placementReadinessScoreUpdatedAt;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     public enum OtpPurpose {

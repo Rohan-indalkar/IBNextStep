@@ -1,213 +1,277 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Box, TextField, InputAdornment, Button, Typography, Stack, Tabs, Tab, Card, CardContent, Chip, Checkbox, FormControlLabel, FormGroup } from '@mui/material';
-import { SearchOutlined } from '@mui/icons-material';
-import AppShell from '../../components/AppShell';
-import AdminSidebar from '../../components/AdminSidebar';
-import PageHeader from '../../components/PageHeader';
-import DataTable from '../../components/DataTable';
-import Modal from '../../components/Modal';
-import StatusBadge from '../../components/StatusBadge';
-import ActionMenu from '../../components/ActionMenu';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
-import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
-import { ErrorState, EmptyState } from '../../components/States';
-import { useConfirm } from '../../components/ConfirmDialog';
-import { useToast } from '../../context/ToastContext';
+import { useEffect, useState } from 'react';
+import PageHeader from '../../components/admin/PageHeader';
+import Toolbar, { SearchInput } from '../../components/admin/Toolbar';
+import DataTable from '../../components/admin/DataTable';
+import ActionMenu from '../../components/admin/ActionMenu';
+import StatusBadge from '../../components/admin/StatusBadge';
+import Modal, { ConfirmDialog } from '../../components/admin/Modal';
+import Button from '../../components/Button';
+import Toast from '../../components/Toast';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-import {
-  searchCourses,
-  createCourse,
-  updateCourse,
-  assignCourseSkills,
-  deactivateCourse,
-  listSkills,
-  createSkill,
-} from '../../api/course';
+import usePagedResource from '../../hooks/usePagedResource';
+import * as courseApi from '../../api/courseApi';
+import { formatDate } from '../../utils/format';
+import { IconPlus, IconEdit, IconCourse } from '../../components/admin/icons';
 
-const EMPTY_COURSE = { name: '', description: '' };
-const EMPTY_SKILL = { name: '', description: '' };
+function CourseFormModal({ open, mode, course, onClose, onSuccess }) {
+  const isEdit = mode === 'edit';
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-function newestFirst(skills) {
-  return [...skills].sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+  useEffect(() => {
+    if (open) {
+      setName(course?.name || '');
+      setDescription(course?.description || '');
+      setError('');
+    }
+  }, [open, course]);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      const payload = { name, description };
+      if (isEdit) await courseApi.updateCourse(course.id, payload);
+      else await courseApi.createCourse(payload);
+      onSuccess();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEdit ? 'Edit Course' : 'Add Course'}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
+            {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Create Course'}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit}>
+        {error && <p className="error-text" style={{ marginBottom: 12 }}>{error}</p>}
+        <div className="field">
+          <label htmlFor="courseName">Name</label>
+          <input id="courseName" required value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="courseDesc">Description</label>
+          <textarea id="courseDesc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ManageSkillsModal({ open, course, allSkills, onClose, onSuccess, onCreateSkill }) {
+  const [selected, setSelected] = useState(new Set());
+  const [newSkillName, setNewSkillName] = useState('');
+  const [addingSkill, setAddingSkill] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setSelected(new Set(course?.skillIds || []));
+      setNewSkillName('');
+      setError('');
+    }
+  }, [open, course]);
+
+  function toggle(skillId) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(skillId)) next.delete(skillId);
+      else next.add(skillId);
+      return next;
+    });
+  }
+
+  async function handleAddSkill() {
+    if (!newSkillName.trim()) return;
+    setAddingSkill(true);
+    try {
+      await onCreateSkill(newSkillName.trim());
+      setNewSkillName('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAddingSkill(false);
+    }
+  }
+
+  async function handleSubmit() {
+    setSubmitting(true);
+    setError('');
+    try {
+      await courseApi.assignSkillsToCourse(course.id, Array.from(selected));
+      onSuccess();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Skills — ${course?.name || ''}`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
+            {submitting ? 'Saving…' : 'Save skills'}
+          </Button>
+        </>
+      }
+    >
+      {error && <p className="error-text" style={{ marginBottom: 12 }}>{error}</p>}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <input
+          placeholder="New skill name…"
+          value={newSkillName}
+          onChange={(e) => setNewSkillName(e.target.value)}
+          style={{ flex: 1 }}
+        />
+        <Button variant="outline" onClick={handleAddSkill} disabled={addingSkill || !newSkillName.trim()}>
+          {addingSkill ? 'Adding…' : 'Add to catalog'}
+        </Button>
+      </div>
+      <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+        {allSkills.length === 0 ? (
+          <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>No skills in the catalog yet — add one above.</p>
+        ) : (
+          allSkills.map((s) => (
+            <label key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 2px' }}>
+              <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
+              <span style={{ fontSize: 13.5, fontWeight: 600 }}>{s.name}</span>
+            </label>
+          ))
+        )}
+      </div>
+    </Modal>
+  );
 }
 
 export default function Courses() {
-  const confirm = useConfirm();
-  const toast = useToast();
-
-  const [tab, setTab] = useState(0);
-  const [rows, setRows] = useState([]);
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query);
   const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [nameFilter, setNameFilter] = useState('');
-  const debouncedFilter = useDebouncedValue(nameFilter, 350);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [skills, setSkills] = useState([]);
+  const pageSize = 10;
 
-  const [courseModalOpen, setCourseModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_COURSE);
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const { items, pageNumber, totalPages, totalElements, loading, error, refetch } = usePagedResource(courseApi.searchCourses, {
+    name: debouncedQuery,
+    page,
+    size: pageSize,
+  });
 
-  const [skillsModalCourse, setSkillsModalCourse] = useState(null);
-  const [selectedSkillIds, setSelectedSkillIds] = useState([]);
-  const [savingSkills, setSavingSkills] = useState(false);
-
-  const [skillModalOpen, setSkillModalOpen] = useState(false);
-  const [skillForm, setSkillForm] = useState(EMPTY_SKILL);
-  const [skillFormError, setSkillFormError] = useState('');
-  const [savingSkill, setSavingSkill] = useState(false);
-
-  const loadCourses = useCallback(() => {
-    setLoading(true);
-    setError('');
-    searchCourses({ name: debouncedFilter || undefined, page, size: 10 })
-      .then((res) => {
-        const paged = res.data.data;
-        setRows(paged.content);
-        setTotalPages(paged.totalPages);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [debouncedFilter, page]);
-
-  const loadSkills = useCallback(() => {
-    listSkills()
-      .then((res) => setSkills(newestFirst(res.data.data)))
-      .catch((err) => setError(err.message));
-  }, []);
-
-  useEffect(() => {
-    loadCourses();
-  }, [loadCourses]);
-
+  const [allSkills, setAllSkills] = useState([]);
+  const loadSkills = async () => {
+    try {
+      const res = await courseApi.listSkills();
+      setAllSkills(res.data.data || []);
+    } catch {
+      setAllSkills([]);
+    }
+  };
   useEffect(() => {
     loadSkills();
-  }, [loadSkills]);
+  }, []);
 
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedFilter]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState('create');
+  const [activeCourse, setActiveCourse] = useState(null);
+  const [skillsModalCourse, setSkillsModalCourse] = useState(null);
+  const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [deactivateLoading, setDeactivateLoading] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  function openCreateCourse() {
-    setEditingId(null);
-    setForm(EMPTY_COURSE);
-    setFormError('');
-    setCourseModalOpen(true);
+  function openCreate() {
+    setFormMode('create');
+    setActiveCourse(null);
+    setFormOpen(true);
   }
 
-  function openEditCourse(course) {
-    setEditingId(course.id);
-    setForm({ name: course.name, description: course.description || '' });
-    setFormError('');
-    setCourseModalOpen(true);
+  function openEdit(course) {
+    setFormMode('edit');
+    setActiveCourse(course);
+    setFormOpen(true);
   }
 
-  async function handleSaveCourse(e) {
-    e.preventDefault();
-    setFormError('');
-    setSaving(true);
+  async function handleDeactivate() {
+    setDeactivateLoading(true);
     try {
-      if (editingId) {
-        await updateCourse(editingId, form);
-        toast.success('Course updated.');
-      } else {
-        await createCourse(form);
-        toast.success('Course created.');
-      }
-      setCourseModalOpen(false);
-      loadCourses();
+      await courseApi.deactivateCourse(deactivateTarget.id);
+      setToast({ type: 'success', message: 'Course deactivated.' });
+      setDeactivateTarget(null);
+      refetch();
     } catch (err) {
-      setFormError(err.message);
+      setToast({ type: 'error', message: err.message });
     } finally {
-      setSaving(false);
+      setDeactivateLoading(false);
     }
   }
 
-  async function handleDeactivate(course) {
-    const ok = await confirm(`Deactivate "${course.name}"? Trainers and students will no longer see it as active.`, {
-      title: 'Deactivate course?',
-      tone: 'danger',
-    });
-    if (!ok) return;
-    try {
-      await deactivateCourse(course.id);
-      toast.success('Course deactivated.');
-      loadCourses();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  function openSkillsModal(course) {
-    setSkillsModalCourse(course);
-    setSelectedSkillIds(course.skillIds || []);
-  }
-
-  async function handleSaveSkills() {
-    setSavingSkills(true);
-    try {
-      await assignCourseSkills(skillsModalCourse.id, selectedSkillIds);
-      toast.success('Skills updated.');
-      setSkillsModalCourse(null);
-      loadCourses();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSavingSkills(false);
-    }
-  }
-
-  function toggleSkill(id) {
-    setSelectedSkillIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
-  }
-
-  async function handleCreateSkill(e) {
-    e.preventDefault();
-    setSkillFormError('');
-    setSavingSkill(true);
-    try {
-      const res = await createSkill(skillForm);
-      setSkills((prev) => [res.data.data, ...prev]);
-      setSkillModalOpen(false);
-      setSkillForm(EMPTY_SKILL);
-      toast.success('Skill added.');
-    } catch (err) {
-      setSkillFormError(err.message);
-    } finally {
-      setSavingSkill(false);
-    }
-  }
-
-  const skillNameById = Object.fromEntries(skills.map((s) => [s.id, s.name]));
+  const skillNameById = Object.fromEntries(allSkills.map((s) => [s.id, s.name]));
 
   const columns = [
-    { key: 'name', header: 'Name' },
-    { key: 'description', header: 'Description', render: (r) => r.description || '—' },
+    {
+      key: 'name',
+      header: 'Course',
+      render: (c) => (
+        <div className="admin-cell-primary">
+          <span className="admin-row-avatar">
+            <IconCourse width={15} height={15} />
+          </span>
+          <div className="admin-cell-name">{c.name}</div>
+        </div>
+      ),
+    },
     {
       key: 'skills',
       header: 'Skills',
-      render: (r) => (r.skillIds?.length ? r.skillIds.map((id) => skillNameById[id] || id).join(', ') : '—'),
+      render: (c) =>
+        (c.skillIds || []).length === 0 ? (
+          <span className="admin-table-cell-muted">—</span>
+        ) : (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', maxWidth: 260 }}>
+            {c.skillIds.slice(0, 3).map((sid) => (
+              <span key={sid} className="admin-badge neutral">
+                {skillNameById[sid] || 'Skill'}
+              </span>
+            ))}
+            {c.skillIds.length > 3 && <span className="admin-badge neutral">+{c.skillIds.length - 3}</span>}
+          </div>
+        ),
     },
-    { key: 'active', header: 'Status', render: (r) => <StatusBadge status={r.active ? 'ACTIVE' : 'INACTIVE'} /> },
+    { key: 'status', header: 'Status', render: (c) => <StatusBadge value={c.active ? 'ACTIVE' : 'INACTIVE'} /> },
+    { key: 'createdAt', header: 'Created', render: (c) => formatDate(c.createdAt) },
     {
       key: 'actions',
       header: '',
-      align: 'right',
-      render: (r) => (
+      width: 56,
+      render: (c) => (
         <ActionMenu
-          items={[
-            { label: 'Edit course', icon: <EditOutlinedIcon fontSize="small" />, onClick: () => openEditCourse(r) },
-            { label: 'Manage skills', icon: <PsychologyOutlinedIcon fontSize="small" />, onClick: () => openSkillsModal(r) },
-            r.active && {
-              label: 'Deactivate course',
-              icon: <BlockOutlinedIcon fontSize="small" />,
-              color: 'error',
-              onClick: () => handleDeactivate(r),
-            },
+          actions={[
+            { label: 'Edit', icon: <IconEdit width={14} height={14} />, onClick: () => openEdit(c) },
+            { label: 'Manage skills', icon: <IconPlus width={14} height={14} />, onClick: () => setSkillsModalCourse(c) },
+            ...(c.active ? [{ label: 'Deactivate', danger: true, onClick: () => setDeactivateTarget(c) }] : []),
           ]}
         />
       ),
@@ -215,166 +279,75 @@ export default function Courses() {
   ];
 
   return (
-    <AppShell roleLabel="Administrator" sidebar={<AdminSidebar />}>
+    <div>
       <PageHeader
-        title="Courses & Skills"
-        subtitle="What batches are built around, and the skill tags trainers score against."
+        title="Courses"
+        subtitle="Manage the course catalog and the skills taught in each course."
         actions={
-          tab === 0 ? (
-            <Button variant="contained" color="primary" onClick={openCreateCourse}>
-              + New course
-            </Button>
-          ) : (
-            <Button variant="contained" color="primary" onClick={() => setSkillModalOpen(true)}>
-              + New skill
-            </Button>
-          )
+          <Button variant="primary" onClick={openCreate}>
+            <IconPlus width={15} height={15} /> Add Course
+          </Button>
         }
       />
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs value={tab} onChange={(_, val) => setTab(val)} aria-label="courses and skills tabs">
-          <Tab label="Courses" />
-          <Tab label="Skills" />
-        </Tabs>
-      </Box>
+      <div className="admin-card">
+        <Toolbar>
+          <SearchInput value={query} onChange={(v) => { setQuery(v); setPage(0); }} placeholder="Search courses…" />
+        </Toolbar>
+        <DataTable
+          columns={columns}
+          rows={items}
+          loading={loading}
+          error={error}
+          onRetry={refetch}
+          getRowKey={(c) => c.id}
+          emptyTitle="No courses found"
+          emptyDescription="Try changing your search or add the first course."
+          emptyAction={{ label: 'Add Course', onClick: openCreate }}
+          pagination={{ pageNumber, totalPages, totalElements, pageSize, onPageChange: setPage }}
+        />
+      </div>
 
-      {tab === 0 ? (
-        <>
-          <Box sx={{ mb: 2, maxWidth: 320 }}>
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Search by name…"
-              value={nameFilter}
-              onChange={(e) => setNameFilter(e.target.value)}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchOutlined fontSize="small" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{ bgcolor: 'background.paper' }}
-            />
-          </Box>
-          {error ? (
-            <ErrorState message={error} onRetry={loadCourses} />
-          ) : (
-            <DataTable
-              columns={columns}
-              rows={rows}
-              loading={loading}
-              emptyLabel="No courses yet — create one to get started."
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          )}
-        </>
-      ) : (
-        <Card>
-          <CardContent>
-            {skills.length === 0 ? (
-              <EmptyState title="No skills in the catalog yet" description="Add one to start scoring trainees against it." />
-            ) : (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {skills.map((s) => (
-                  <Chip
-                    key={s.id}
-                    label={s.name}
-                    title={s.description}
-                    color="default"
-                    sx={{ fontWeight: 500 }}
-                  />
-                ))}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      <CourseFormModal
+        open={formOpen}
+        mode={formMode}
+        course={activeCourse}
+        onClose={() => setFormOpen(false)}
+        onSuccess={() => {
+          setFormOpen(false);
+          setToast({ type: 'success', message: formMode === 'edit' ? 'Course updated.' : 'Course created.' });
+          refetch();
+        }}
+      />
 
-      <Modal open={courseModalOpen} title={editingId ? 'Edit course' : 'New course'} onClose={() => setCourseModalOpen(false)}>
-        <form onSubmit={handleSaveCourse} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <TextField
-            label="Name"
-            required
-            fullWidth
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            size="small"
-          />
-          <TextField
-            label="Description"
-            fullWidth
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            size="small"
-          />
-          {formError && <Typography color="error" variant="body2">{formError}</Typography>}
-          
-          <Box sx={{ mt: 1 }}>
-            <Button variant="contained" color="primary" type="submit" disabled={saving} fullWidth>
-              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create course'}
-            </Button>
-          </Box>
-        </form>
-      </Modal>
+      <ManageSkillsModal
+        open={!!skillsModalCourse}
+        course={skillsModalCourse}
+        allSkills={allSkills}
+        onCreateSkill={async (name) => {
+          await courseApi.createSkill({ name, description: '' });
+          await loadSkills();
+        }}
+        onClose={() => setSkillsModalCourse(null)}
+        onSuccess={() => {
+          setSkillsModalCourse(null);
+          setToast({ type: 'success', message: 'Skills updated.' });
+          refetch();
+        }}
+      />
 
-      <Modal open={Boolean(skillsModalCourse)} title={`Skills for ${skillsModalCourse?.name || ''}`} onClose={() => setSkillsModalCourse(null)}>
-        {skills.length === 0 ? (
-          <EmptyState title="No skills yet" description="Add some from the Skills tab first." />
-        ) : (
-          <FormGroup sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {skills.map((s) => (
-              <FormControlLabel
-                key={s.id}
-                control={
-                  <Checkbox
-                    checked={selectedSkillIds.includes(s.id)}
-                    onChange={() => toggleSkill(s.id)}
-                  />
-                }
-                label={s.name}
-              />
-            ))}
-          </FormGroup>
-        )}
-        <Box sx={{ mt: 2 }}>
-          <Button variant="contained" color="primary" onClick={handleSaveSkills} disabled={savingSkills || skills.length === 0} fullWidth>
-            {savingSkills ? 'Saving…' : 'Save skills'}
-          </Button>
-        </Box>
-      </Modal>
+      <ConfirmDialog
+        open={!!deactivateTarget}
+        title="Deactivate Course?"
+        description={`"${deactivateTarget?.name}" will be marked inactive and hidden from new batch creation.`}
+        confirmLabel="Deactivate"
+        danger
+        loading={deactivateLoading}
+        onConfirm={handleDeactivate}
+        onClose={() => setDeactivateTarget(null)}
+      />
 
-      <Modal open={skillModalOpen} title="New skill" onClose={() => setSkillModalOpen(false)}>
-        <form onSubmit={handleCreateSkill} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <TextField
-            label="Name"
-            required
-            fullWidth
-            value={skillForm.name}
-            onChange={(e) => setSkillForm((f) => ({ ...f, name: e.target.value }))}
-            size="small"
-          />
-          <TextField
-            label="Description"
-            fullWidth
-            value={skillForm.description}
-            onChange={(e) => setSkillForm((f) => ({ ...f, description: e.target.value }))}
-            size="small"
-          />
-          {skillFormError && <Typography color="error" variant="body2">{skillFormError}</Typography>}
-          
-          <Box sx={{ mt: 1 }}>
-            <Button variant="contained" color="primary" type="submit" disabled={savingSkill} fullWidth>
-              {savingSkill ? 'Saving…' : 'Create skill'}
-            </Button>
-          </Box>
-        </form>
-      </Modal>
-    </AppShell>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
   );
 }

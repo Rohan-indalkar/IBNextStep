@@ -4,8 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,17 +20,23 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "resumes")
+@Entity
+@Table(name = "resumes")
 public class Resume {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String studentId;
 
     /** Status of the LATEST version — mirrors versions.get(versions.size()-1).status for fast filtering/queries. */
+    @Enumerated(EnumType.STRING)
     private ResumeStatus currentStatus;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<ResumeVersion> versions;
 
     private Instant createdAt;

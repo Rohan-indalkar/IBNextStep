@@ -1,0 +1,201 @@
+import { useState, useEffect, useRef } from 'react';
+import { NavLink, Link, Outlet, useLocation, Navigate } from 'react-router-dom';
+import { useAuth } from '../context/session';
+import { useAppearance } from '../hooks/useAppearance';
+import ThemeButton from '../components/ThemeButton';
+import { getMyProfile } from '../api/profileApi';
+import { initials } from '../utils/format';
+import Logo from '../components/Logo';
+import * as icons from '../components/admin/icons';
+
+import { title } from '../utils/title';
+const menus = {
+  ADMIN:
+    'students trainers hr-users departments batches courses evaluation-rubrics placement-analytics notifications reports audit-logs work/readiness work/users',
+  TRAINER:
+    'work/batches work/courses work/attendance work/assignments work/study-materials work/quizzes work/assessments work/mock-interviews work/student-evaluations work/resumes work/readiness',
+  STUDENT:
+    'work/resume work/placements work/assignments work/attendance work/quizzes work/assessments work/results work/evaluations work/study-materials work/readiness',
+  HR: 'work/companies work/placements work/applications work/readiness',
+};
+const labels = {
+  'hr-users': 'HR users',
+  users: 'Account tools',
+  notifications: 'Inbox',
+  'student-evaluations': 'Evaluations',
+};
+const symbols = {
+  dashboard: 'Dashboard',
+  students: 'Students',
+  trainers: 'Trainer',
+  placements: 'Placement',
+  notifications: 'Notification',
+  resume: 'Reports',
+  resumes: 'Reports',
+  courses: 'Course',
+  batches: 'Batch',
+  departments: 'Department',
+  assignments: 'Rubric',
+  attendance: 'Audit',
+  companies: 'Department',
+  readiness: 'Placement',
+  users: 'Profile',
+  reports: 'Reports',
+  'placement-analytics': 'Placement',
+  'audit-logs': 'Audit',
+};
+export default function DashboardShell() {
+  const { role, email, logout, mustChangePassword } = useAuth(),
+    base = '/' + role.toLowerCase(),
+    { pathname } = useLocation();
+  const [{ collapsed }, setPrefs] = useAppearance();
+  const [profile, setProfile] = useState(null);
+  useEffect(() => {
+    let live = true,
+      changed = false;
+    const onUpdate = (e) => {
+      changed = true;
+      setProfile(e.detail);
+    };
+    window.addEventListener('profile-updated', onUpdate);
+    if (!mustChangePassword)
+      getMyProfile()
+        .then((r) => {
+          if (live && !changed) setProfile(r.data.data);
+        })
+        .catch(() => {});
+    return () => {
+      live = false;
+      window.removeEventListener('profile-updated', onUpdate);
+    };
+  }, [email, mustChangePassword]);
+  const [open, toggle] = useState(false),
+    menu = useRef(null),
+    trigger = useRef(null);
+  useEffect(() => {
+    toggle(false);
+    menu.current.open = false;
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    function close(e) {
+      if (e.key === 'Escape') {
+        toggle(false);
+        menu.current.open = false;
+        trigger.current.focus();
+      } else if (e.type === 'click' && !menu.current.contains(e.target)) menu.current.open = false;
+    }
+    document.addEventListener('keydown', close);
+    document.addEventListener('click', close);
+    return () => {
+      document.removeEventListener('keydown', close);
+      document.removeEventListener('click', close);
+    };
+  }, []);
+  if (mustChangePassword && pathname !== base + '/settings')
+    return <Navigate to={base + '/settings'} replace />;
+  const current = pathname.split('/').at(-1);
+  return (
+    <div className={'workspace ' + (open ? 'expanded ' : '') + (collapsed ? 'collapsed' : '')}>
+      {open && (
+        <button className="backdrop" aria-label="Close navigation" onClick={() => toggle(false)} />
+      )}
+      <aside id="navigation">
+        <button
+          className="railArrow"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          onClick={() => setPrefs({ collapsed: !collapsed })}
+        >
+          <icons.IconChevronLeft width="18" />
+        </button>
+        <button className="icon drawerClose" aria-label="Close menu" onClick={() => toggle(false)}>
+          <icons.IconChevronLeft width="20" />
+        </button>
+        <Link to={base + '/dashboard'} aria-label="IBNextStep">
+          <Logo />
+        </Link>
+        <small>{role}</small>
+        <nav>
+          {('dashboard ' + menus[role]).split(' ').map((item) => {
+            const key = item.split('/').at(-1),
+              Icon = icons['Icon' + (symbols[key] || 'Rubric')],
+              name = item === 'notifications' ? 'Announcements' : labels[key] || title(key);
+            return (
+              <NavLink
+                key={item}
+                to={base + '/' + item}
+                title={name}
+                aria-label={name}
+                onClick={() => toggle(false)}
+              >
+                <Icon width="21" />
+                <span>{name}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+        <NavLink to={base + '/settings'} title="Settings" aria-label="Settings">
+          <icons.IconSettings width="21" />
+          <span>Settings</span>
+        </NavLink>
+      </aside>
+      <div className="stage">
+        <header>
+          <button
+            ref={trigger}
+            aria-controls="navigation"
+            aria-expanded={open}
+            className="icon toggle"
+            aria-label="Toggle navigation"
+            onClick={() => toggle(!open)}
+          >
+            <icons.IconMenu width="24" />
+          </button>
+          <strong>{title(role.toLowerCase())} workspace</strong>
+          <ThemeButton />
+          <Link className="icon" aria-label="Inbox" to={base + '/work/notifications'}>
+            <icons.IconNotification width="22" />
+          </Link>
+          <details ref={menu}>
+            <summary aria-label="Account menu">
+              {profile?.firstName
+                ? initials(profile.firstName, profile.lastName)
+                : email?.slice(0, 2).toUpperCase()}
+            </summary>
+            <div className="popover">
+              <strong>{email}</strong>
+              <Link to={base + '/profile'}>My profile</Link>
+              <Link to={base + '/settings'}>Settings & appearance</Link>
+              <button onClick={logout}>Sign out</button>
+            </div>
+          </details>
+        </header>
+        <main>
+          {mustChangePassword && <p className="notice">Choose a new password before continuing.</p>}
+          {role === 'ADMIN' &&
+            !pathname.includes('/work/') &&
+            [
+              'departments',
+              'batches',
+              'courses',
+              'evaluation-rubrics',
+              'placement-analytics',
+              'notifications',
+              'reports',
+              'audit-logs',
+            ].includes(current) && (
+              <Link
+                className="more"
+                to={base + '/work/' + (current === 'notifications' ? 'announcements' : current)}
+              >
+                All actions →
+              </Link>
+            )}
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -2,11 +2,10 @@ package com.infobeans.ibnextstep.assignment;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -16,36 +15,32 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AssignmentRepositoryImpl implements AssignmentRepositoryCustom {
 
-    private final MongoTemplate mongoTemplate;
+    private final EntityManager em;
 
     @Override
     public Page<Assignment> search(AssignmentSearchCriteria criteria, Pageable pageable) {
-        List<Criteria> filters = new ArrayList<>();
-
-        if (criteria.getSearch() != null && !criteria.getSearch().isBlank()) {
-            String regex = ".*" + java.util.regex.Pattern.quote(criteria.getSearch().trim()) + ".*";
-            filters.add(new Criteria().orOperator(
-                    Criteria.where("title").regex(regex, "i"),
-                    Criteria.where("description").regex(regex, "i"),
-                    Criteria.where("topic").regex(regex, "i")
-            ));
-        }
-        if (criteria.getCreatedByTrainerId() != null) filters.add(Criteria.where("createdByTrainerId").is(criteria.getCreatedByTrainerId()));
-        if (criteria.getCourseId() != null) filters.add(Criteria.where("courseId").is(criteria.getCourseId()));
-        if (criteria.getBatchId() != null) filters.add(Criteria.where("batchIds").in(criteria.getBatchId()));
-        if (criteria.getSkillType() != null) filters.add(Criteria.where("skillType").is(criteria.getSkillType()));
-        if (criteria.getDifficultyLevel() != null) filters.add(Criteria.where("difficultyLevel").is(criteria.getDifficultyLevel()));
-        if (criteria.getStatus() != null) filters.add(Criteria.where("status").is(criteria.getStatus()));
-
-        Query query = new Query();
-        if (!filters.isEmpty()) {
-            query.addCriteria(new Criteria().andOperator(filters.toArray(new Criteria[0])));
-        }
-
-        long total = mongoTemplate.count(query, Assignment.class);
-        query.with(pageable);
-        List<Assignment> content = mongoTemplate.find(query, Assignment.class);
-
-        return new PageImpl<>(content, pageable, total);
+        return new SimpleJpaRepository<>(Assignment.class, em).findAll((root, query, cb) -> {
+            List<Predicate> filters = new ArrayList<>();
+            if (criteria.getSearch() != null && !criteria.getSearch().isBlank()) {
+                String term = criteria.getSearch().trim().toLowerCase(java.util.Locale.ROOT);
+                filters.add(cb.or(
+                    cb.gt(cb.locate(cb.lower(root.get("title")), term), 0),
+                    cb.gt(cb.locate(cb.lower(root.get("description")), term), 0),
+                    cb.gt(cb.locate(cb.lower(root.get("topic")), term), 0)));
+            }
+            if (criteria.getCreatedByTrainerId() != null)
+                filters.add(cb.equal(root.get("createdByTrainerId"), criteria.getCreatedByTrainerId()));
+            if (criteria.getCourseId() != null)
+                filters.add(cb.equal(root.get("courseId"), criteria.getCourseId()));
+            if (criteria.getBatchId() != null)
+                filters.add(cb.equal(cb.function("json_contains", Integer.class, root.get("batchIds"), cb.function("json_quote", String.class, cb.literal(criteria.getBatchId()))), 1));
+            if (criteria.getSkillType() != null)
+                filters.add(cb.equal(root.get("skillType"), criteria.getSkillType()));
+            if (criteria.getDifficultyLevel() != null)
+                filters.add(cb.equal(root.get("difficultyLevel"), criteria.getDifficultyLevel()));
+            if (criteria.getStatus() != null)
+                filters.add(cb.equal(root.get("status"), criteria.getStatus()));
+            return cb.and(filters.toArray(Predicate[]::new));
+        }, pageable);
     }
 }

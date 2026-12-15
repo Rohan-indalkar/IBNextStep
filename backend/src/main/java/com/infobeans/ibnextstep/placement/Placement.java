@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -23,55 +21,68 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "placements")
+@Entity
+@Table(name = "placements", indexes = {@Index(columnList = "company_id"), @Index(columnList = "type"), @Index(columnList = "status")})
 public class Placement {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
+    @Column(length = 64)
     private String companyId;
     /** Denormalized for fast list rendering — kept in sync by PlacementService whenever the company name changes. */
+    @Column(columnDefinition = "longtext")
     private String companyName;
+    @Column(columnDefinition = "longtext")
     private String companyLogoPath;
 
     private String title;
+    @Column(columnDefinition = "longtext")
     private String description;
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private PlacementType type;
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private PlacementStatus status;
 
     /** Null for OFF_CAMPUS drives — they never gate on eligibility. */
+    @JdbcTypeCode(SqlTypes.JSON)
     private EligibilityCriteria eligibility;
 
     private Instant applicationDeadline;
 
     /** Relative path from FileStorageService — the placement's JD/brochure PDF. */
+    @Column(columnDefinition = "longtext")
     private String pdfPath;
+    @Column(columnDefinition = "longtext")
     private String pdfFileName;
 
     /** Off-campus "Apply" destination. Campus drives may also carry one as a supplementary link. */
+    @Column(columnDefinition = "longtext")
     private String externalApplyLink;
 
     /** Ordered round template HR configures at creation time — seeded onto each application when HR starts scheduling interviews. */
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<RoundTemplate> interviewRoundTemplates = List.of();
 
     /** CTC offered, in LPA — optional, used for admin's highest/average package analytics. */
     private Double packageLpa;
 
+    @Column(length = 64)
     private String createdByHrId;
+    @Column(columnDefinition = "longtext")
     private String createdByHrName;
 
     private Instant publishedAt;
     private Instant closedAt;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     @Data

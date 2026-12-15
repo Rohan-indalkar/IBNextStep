@@ -1,0 +1,113 @@
+import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import api from '../api/axiosInstance';
+import StatusBadge from '../components/admin/StatusBadge';
+import { Loading } from '../components/Loading';
+import Quiz from './Quiz';
+export default function StudentQuizzes() {
+  const [completed, mark] = useState([]);
+  const [list, setList] = useState(null),
+    [active, select] = useState(null),
+    [busy, wait] = useState(null),
+    [error, fail] = useState(''),
+    [version, reload] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fail('');
+    api
+      .get('/student/results')
+      .then(({ data }) => {
+        if (live && Array.isArray(data.data)) mark(data.data.map((r) => r.quizId));
+      })
+      .catch(() => {
+        /* Quizzes remain usable while results are unavailable. */
+      });
+    api
+      .get('/student/quizzes')
+      .then((r) => {
+        if (live) setList(r.data.data || []);
+      })
+      .catch((e) => {
+        if (live) fail(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [version]);
+  async function start(q) {
+    wait(q.id);
+    fail('');
+    try {
+      const res = await api.post('/student/quizzes/' + encodeURIComponent(q.id) + '/start');
+      if (!res.data.data?.length) throw Error('This quiz has no questions yet.');
+      select({ ...q, questions: res.data.data });
+      window.scrollTo(0, 0);
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(null);
+    }
+  }
+  if (active)
+    return (
+      <div className="stack">
+        <h1>{active.title}</h1>
+        <Quiz
+          id={active.id}
+          questions={active.questions}
+          onDone={() => {
+            mark((old) => [...old, active.id]);
+            select(null);
+            setList(null);
+            reload(version + 1);
+          }}
+        />
+      </div>
+    );
+  return (
+    <div className="stack">
+      <h1>Quizzes</h1>
+      {error && (
+        <div role="alert" className="row error-text">
+          {error}
+          <button className="secondary" onClick={() => reload(version + 1)}>
+            Refresh
+          </button>
+        </div>
+      )}
+      {!list && !error && <Loading />}
+      {list?.length === 0 && <p className="empty">No quizzes assigned yet.</p>}
+      <div className="quizGrid">
+        {list?.map((q) => (
+          <article key={q.id} className="panel stack">
+            <div className="row">
+              <StatusBadge value={q.status} />
+              <span className="muted">{q.difficulty}</span>
+            </div>
+            <h2>{q.title}</h2>
+            <p>{q.topic}</p>
+            <div className="quizMeta">
+              <span>{q.questionCount} questions</span>
+              <span>{q.durationMinutes} min</span>
+              <span>Pass {q.passingPercentage}%</span>
+            </div>
+            {completed.includes(q.id) ? (
+              <Link className="secondary" to="/student/work/results">
+                View results
+              </Link>
+            ) : (
+              <button
+                className="primary"
+                disabled={busy !== null}
+                aria-busy={busy === q.id}
+                onClick={() => start(q)}
+              >
+                {busy === q.id ? 'Starting…' : 'Start quiz'}
+              </button>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}

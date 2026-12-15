@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,31 +20,41 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "placement_applications")
+@Entity
+@Table(name = "placement_applications", indexes = {@Index(columnList = "placement_id"), @Index(columnList = "student_id"), @Index(columnList = "status")})
 public class PlacementApplication {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
+    @Column(length = 64)
     private String placementId;
     /** Denormalized so HR filters/lists don't need a join back to Placement for every row. */
+    @Column(length = 64)
     private String companyId;
+    @Column(columnDefinition = "longtext")
     private String companyName;
+    @Column(columnDefinition = "longtext")
     private String placementTitle;
 
-    @Indexed
+    @Column(length = 64)
     private String studentId;
+    @Column(columnDefinition = "longtext")
     private String studentName;
     private String studentEmail;
     /** Denormalized from User.departmentId at apply time — powers the HR "Department"/"Branch" filter. */
+    @Column(length = 64)
     private String departmentId;
+    @Column(columnDefinition = "longtext")
     private String departmentName;
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private PlacementApplicationStatus status;
 
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<InterviewRoundInstance> rounds = List.of();
 
     /** Index into rounds of the round currently in progress; -1 if none scheduled yet. */
@@ -56,12 +64,17 @@ public class PlacementApplication {
     private Instant appliedAt;
     private Instant shortlistedAt;
     private Instant rejectedAt;
+    @Column(columnDefinition = "longtext")
     private String rejectionReason;
     private Instant selectedAt;
+    private Instant offeredAt;
+    private Instant joinedAt;
+    @Column(length = 64)
+    private String outcomeRecordedBy;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     @Data

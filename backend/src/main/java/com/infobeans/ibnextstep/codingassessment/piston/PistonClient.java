@@ -77,7 +77,14 @@ public class PistonClient {
             body.put("version", "*");
             body.put("files", List.of(file));
             body.put("stdin", stdin == null ? "" : stdin);
-            body.put("run_timeout", runTimeoutSeconds * 1000);
+            // Local Piston uses Java source-file mode, charging compilation to the run stage.
+            // This allowance is shared with the submitted program, not separately metered.
+            long requestedMs = runTimeoutSeconds * 1000L;
+            boolean javaSource = language == ProgrammingLanguage.JAVA;
+            long wallMs = javaSource ? Math.min(15000L, requestedMs + 9000L) : requestedMs;
+            long cpuMs = javaSource ? Math.min(10000L, requestedMs + 7000L) : Math.min(3000L, requestedMs);
+            body.put("run_timeout", wallMs);
+            body.put("run_cpu_time", cpuMs);
             body.put("compile_timeout", compileTimeoutSeconds * 1000);
             // Piston wants bytes; -1 = no limit. Only enforced if the target instance is
             // configured to allow per-request overrides — many self-hosted setups ignore this.
@@ -89,7 +96,7 @@ public class PistonClient {
             HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/execute"))
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(Math.max(30, runTimeoutSeconds + compileTimeoutSeconds + 10)))
+                    .timeout(Duration.ofSeconds(Math.max(30, wallMs / 1000 + compileTimeoutSeconds + 10)))
                     .POST(HttpRequest.BodyPublishers.ofString(requestJson));
 
             if (apiKey != null && !apiKey.isBlank()) {
