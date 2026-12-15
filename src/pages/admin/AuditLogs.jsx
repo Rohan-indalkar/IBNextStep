@@ -1,95 +1,61 @@
-import { useEffect, useState, useCallback } from 'react';
-import { TextField, InputAdornment, Box, Typography } from '@mui/material';
-import { SearchOutlined } from '@mui/icons-material';
-import AppShell from '../../components/AppShell';
-import AdminSidebar from '../../components/AdminSidebar';
-import PageHeader from '../../components/PageHeader';
-import DataTable from '../../components/DataTable';
-import { ErrorState } from '../../components/States';
+import { useState } from 'react';
+import PageHeader from '../../components/admin/PageHeader';
+import Toolbar, { SearchInput } from '../../components/admin/Toolbar';
+import DataTable from '../../components/admin/DataTable';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-import { searchAuditLogs } from '../../api/auditLog';
+import usePagedResource from '../../hooks/usePagedResource';
+import * as auditLogApi from '../../api/auditLogApi';
+import { formatDateTime } from '../../utils/format';
 
 export default function AuditLogs() {
-  const [rows, setRows] = useState([]);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
   const [query, setQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(query, 350);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const debouncedQuery = useDebouncedValue(query);
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setError('');
-    searchAuditLogs({ query: debouncedQuery || undefined, page, size: 15 })
-      .then((res) => {
-        const paged = res.data.data;
-        const sorted = [...paged.content].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-        setRows(sorted);
-        setTotalPages(paged.totalPages);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [debouncedQuery, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedQuery]);
+  const { items, pageNumber, totalPages, totalElements, loading, error, refetch } = usePagedResource(auditLogApi.searchAuditLogs, {
+    query: debouncedQuery,
+    page,
+    size: pageSize,
+  });
 
   const columns = [
-    { key: 'timestamp', header: 'When', render: (r) => (r.timestamp ? new Date(r.timestamp).toLocaleString() : '—') },
-    { key: 'userEmail', header: 'User' },
-    { key: 'role', header: 'Role' },
-    { key: 'action', header: 'Action' },
-    { key: 'details', header: 'Details', render: (r) => r.details || '—' },
+    {
+      key: 'user',
+      header: 'User',
+      render: (l) => (
+        <div>
+          <div className="admin-cell-name">{l.userEmail || '—'}</div>
+          <div className="admin-cell-sub">{l.role}</div>
+        </div>
+      ),
+    },
+    { key: 'action', header: 'Action', render: (l) => <span className="admin-badge info">{l.action}</span> },
+    { key: 'details', header: 'Details', render: (l) => <span className="admin-table-cell-muted">{l.details || '—'}</span> },
+    { key: 'ip', header: 'IP Address', render: (l) => l.ipAddress || '—' },
+    { key: 'timestamp', header: 'Timestamp', render: (l) => formatDateTime(l.timestamp) },
   ];
 
   return (
-    <AppShell roleLabel="Administrator" sidebar={<AdminSidebar />}>
-      <PageHeader title="Audit logs" subtitle="Every recorded action, most recent first." />
+    <div>
+      <PageHeader title="Audit Logs" subtitle="Track administrative and system actions across the institute." />
 
-      <Box sx={{ mb: 2, maxWidth: 320 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Search action, user, details…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlined fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ bgcolor: 'background.paper' }}
-        />
-      </Box>
-
-      {error ? (
-        <ErrorState message={error} onRetry={load} />
-      ) : (
+      <div className="admin-card">
+        <Toolbar>
+          <SearchInput value={query} onChange={(v) => { setQuery(v); setPage(0); }} placeholder="Search by user, action, or details…" />
+        </Toolbar>
         <DataTable
           columns={columns}
-          rows={rows}
+          rows={items}
           loading={loading}
-          emptyLabel="No audit log entries found."
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
+          error={error}
+          onRetry={refetch}
+          getRowKey={(l) => l.id}
+          emptyTitle="No audit entries found"
+          emptyDescription="Try changing your search."
+          pagination={{ pageNumber, totalPages, totalElements, pageSize, onPageChange: setPage }}
         />
-      )}
-
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-        Audit records are permanent and kept for compliance — there's currently no way to hide or archive
-        entries from this view without changing the backend, so none is offered here.
-      </Typography>
-    </AppShell>
+      </div>
+    </div>
   );
 }

@@ -1,0 +1,58 @@
+.login-side {
+  background: var(--color-text);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 64px;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-side::before {
+  content: '';
+  position: absolute;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(203, 50, 68, 0.25), transparent 70%);
+  top: -120px;
+  right: -140px;
+}
+
+.login-quote {
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 24px 0 10px;
+  max-width: 420px;
+}
+
+.login-sub {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.login-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: var(--color-surface);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+}
+
+@media (max-width: 900px) {
+  .login-side {
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .login-side::before {
+    display: none;
+  }
+}

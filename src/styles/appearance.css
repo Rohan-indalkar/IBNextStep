@@ -1,0 +1,512 @@
+﻿html {
+  --paper: #fff;
+  --canvas: #fff8f8;
+  --ink: #0f172a;
+  --sub: #475569;
+  --stroke: #efdee0;
+  --highlight: #fff0f1;
+  --active: #ad2033;
+  --accent-main: #cb3244;
+  --action: #cb3244;
+  --on-action: #fff;
+  --control: #ddced1;
+}
+html[data-accent='indigo'] {
+  --action: #5046c8;
+  --accent-main: #5046c8;
+  --active: #4338ca;
+  --highlight: #efefff;
+  --canvas: #f7f8fd;
+  --stroke: #dfe1f0;
+  --control: #c8cce1;
+}
+html[data-accent='teal'] {
+  --action: #087a73;
+  --accent-main: #087a73;
+  --active: #08615e;
+  --highlight: #ddf8f5;
+  --canvas: #f5faf9;
+  --stroke: #d9e9e8;
+  --control: #bfd4d2;
+}
+html[data-theme='dark'] {
+  --paper: #1b2030;
+  --canvas: #101421;
+  --ink: #f4f6fc;
+  --sub: #c0c8d9;
+  --stroke: #333e53;
+  --control: #49556b;
+  --highlight: #442735;
+  --action: #b92944;
+  --accent-main: #ff94a4;
+  --active: #ffabba;
+  --muted: #b1bcd0;
+  --color-text-muted: #b1bcd0;
+  --color-danger: #ff8997;
+  --shadow-pop: 0 12px 38px #0007;
+  --shadow-card: 0 2px 6px #0003;
+}
+html[data-theme='dark'][data-accent='indigo'] {
+  --highlight: #30305b;
+  --action: #5750c7;
+  --accent-main: #bcb8ff;
+  --active: #d1cdff;
+}
+html[data-theme='dark'][data-accent='teal'] {
+  --highlight: #153c3e;
+  --action: #086d68;
+  --accent-main: #69e1d9;
+  --active: #9af0eb;
+}
+html[data-font='segoe'] {
+  --type: 'Segoe UI', system-ui, sans-serif;
+}
+html[data-font='verdana'] {
+  --type: Verdana, sans-serif;
+}
+html[data-font='serif'] {
+  --type: Georgia, serif;
+}
+html[data-font='mono'] {
+  --type: Consolas, monospace;
+}
+html[data-font]:not([data-font='system']) {
+  --font-heading: var(--type);
+  --font-body: var(--type);
+}
+html[data-size='large'] .stage > main {
+  zoom: 1.1;
+}
+html[data-size='larger'] .stage > main {
+  zoom: 1.2;
+}
+html[data-density='compact'] :is(.stack, .formGrid, .admin-kpi-grid) {
+  gap: 12px;
+}
+html[data-density='compact'] :is(.panel, .admin-card-body) {
+  padding: 14px;
+}
+html[data-density='compact'] .stage > main {
+  padding: 16px;
+}
+html[data-motion='off'] *,
+html[data-motion='off'] *:before {
+  animation: none !important;
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+}
+html[data-motion='off'] button {
+  transform: none !important;
+}
+html[data-theme] {
+  --brand: var(--accent-main);
+  --tint: var(--highlight);
+  --color-primary: var(--action);
+  --color-primary-dark: var(--active);
+  --color-text: var(--ink);
+  --color-bg: var(--canvas);
+  --color-surface: var(--paper);
+  --color-surface-alt: var(--canvas);
+  --color-border: var(--stroke);
+  --line: var(--stroke);
+}
+html body,
+.login-form-side {
+  color: var(--ink);
+  background: var(--canvas);
+}
+.workspace aside,
+.stage > header,
+.panel,
+.admin-card,
+.admin-kpi-card,
+.popover,
+.features article,
+.login-card,
+.secondary,
+.option,
+.admin-modal,
+.admin-action-menu,
+.popover :is(a, button),
+.admin-table,
+.admin-table tr,
+.admin-toolbar,
+.admin-table td,
+.admin-table-wrap {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--stroke);
+}
+.workspace aside > a:first-child,
+.prompt,
+.quizQuestion .prompt,
+.identity,
+.brand {
+  color: var(--ink);
+}
+.workspace aside a:not(.active),
+.workspace aside nav a:not(.active),
+.icon,
+.secondary,
+.quizMeta,
+.stage label,
+.stage legend,
+.stage summary {
+  color: var(--sub);
+}
+html :is(input, select, textarea):not(.code) {
+  color: var(--ink);
+  border-color: var(--control);
+  background-color: var(--paper);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+.workspace aside a.active,
+.workspace aside small,
+.workspace aside nav a:hover,
+.workspace aside > a:hover,
+.stage > header summary,
+.secondary:hover,
+.shortcut:hover,
+.popover :is(a, button):hover,
+.icon:hover,
+.option:has(input:checked),
+.quizQuestion legend,
+.login-side,
+.admin-kpi-icon {
+  background: var(--highlight);
+  color: var(--active);
+}
+.workspace aside a.active {
+  box-shadow: inset 3px 0 var(--accent-main);
+}
+html .primary,
+html .primary:hover,
+html .admin-detail-avatar {
+  background: var(--action);
+  color: var(--on-action);
+}
+html .primary:hover {
+  filter: brightness(0.92);
+}
+.shortcut,
+.detailsBox,
+.admin-table thead th,
+.admin-table tbody tr:hover td,
+.quizMeta span {
+  background: var(--canvas);
+  color: var(--sub);
+}
+html .option:has(input:checked) {
+  border-color: var(--accent-main);
+}
+html
+  :is(
+    .link-btn,
+    .moreLink,
+    .eyebrow,
+    .meter,
+    .login-card .link-btn,
+    .kpi svg,
+    .features article svg,
+    .brand span span
+  ) {
+  color: var(--accent-main);
+}
+[data-theme='dark']
+  :is(
+    .admin-info-value,
+    .admin-page-title,
+    .admin-card-title,
+    .admin-kpi-value,
+    .admin-state-title,
+    .login-quote
+  ) {
+  color: var(--ink);
+}
+[data-theme='dark']
+  :is(
+    .login-sub,
+    .admin-info-label,
+    .hint-text,
+    .admin-table thead th,
+    .admin-kpi-label,
+    .admin-table-cell-muted,
+    .admin-page-subtitle,
+    .admin-state-desc
+  ) {
+  color: var(--muted);
+}
+[data-theme='dark'] :is(.admin-skel, .skeleton i) {
+  background: #30394c;
+}
+[data-theme='dark'] .error-text {
+  color: #ffa1ac;
+}
+[data-theme='dark']
+  :is(
+    .admin-action-menu button,
+    .admin-action-trigger,
+    .admin-modal-close,
+    .admin-pagination button,
+    .admin-page-btn,
+    .admin-tabs button
+  ) {
+  color: var(--sub);
+  background: var(--paper);
+}
+[data-theme='dark'] :is(.admin-action-menu button:hover, .admin-action-trigger:hover) {
+  background: var(--highlight);
+}
+[data-theme='dark'] [style*='background: transparent'][style*='color: var(--color-primary)'] {
+  color: var(--accent-main) !important;
+}
+[data-theme='dark'] .recharts-default-tooltip {
+  background: var(--paper) !important;
+  border-color: var(--stroke) !important;
+}
+[data-theme='dark'] .recharts-text {
+  fill: var(--sub);
+}
+[data-theme='dark'] :is(.admin-badge.neutral, .admin-badge.info) {
+  background: #364056;
+  color: #edf1ff;
+}
+.namePicker,
+.pickerStack {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.namePicker legend,
+.modes legend {
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.pickResults {
+  display: grid;
+  gap: 6px;
+  max-height: 224px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.pickResults .option {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.pickResults p,
+.pickerStack p {
+  font-size: 14px;
+}
+.namePicker .link-btn {
+  justify-self: start;
+}
+.profileBanner {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  background: linear-gradient(108deg, var(--paper) 56%, var(--highlight));
+  border-top: 4px solid var(--brand);
+}
+.identity {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.profileLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(230px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.profileLayout .admin-info-row {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.profileLayout .admin-card,
+.profileLinks {
+  padding: 18px;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.mode {
+  cursor: pointer;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--control);
+  padding: 10px;
+}
+.mode:has(:checked) {
+  background: var(--highlight);
+  border-color: var(--brand);
+}
+.mode span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+.mode input {
+  width: 16px !important;
+  min-height: 16px !important;
+  margin: 0;
+}
+.swatch {
+  height: 72px;
+  background: #fff;
+  border: 1px solid #dcdfe5;
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  gap: 8px;
+  padding: 9px;
+  border-radius: 7px;
+}
+.swatch i {
+  border-radius: 4px;
+  background: #e4e8f1;
+}
+.swatch i:first-child {
+  background: var(--action);
+  grid-row: span 2;
+}
+.dark .swatch {
+  background: #101421;
+  border-color: #414963;
+}
+.dark .swatch i:not(:first-child) {
+  background: #384158;
+}
+.system .swatch {
+  background: linear-gradient(110deg, #fff 50%, #151b29 50%);
+}
+.system .swatch i:not(:first-child) {
+  opacity: 0.65;
+}
+.sun,
+[data-theme='dark'] .moon,
+.railArrow,
+.drawerClose {
+  display: none;
+}
+[data-theme='dark'] .sun {
+  display: block;
+}
+.workspace aside .railArrow,
+.drawerClose {
+  position: absolute;
+  top: 14px;
+  right: 4px;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--brand);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+@media (min-width: 1024px) {
+  .workspace aside .railArrow {
+    display: flex;
+    right: -22px;
+    border: 0;
+    background: none;
+    z-index: 2;
+  }
+  .railArrow svg {
+    background: var(--paper);
+    border: 1px solid var(--stroke);
+    box-shadow: 0 2px 6px #0001;
+    border-radius: 50%;
+    padding: 5px;
+    width: 28px;
+  }
+  .collapsed .railArrow svg {
+    transform: rotate(180deg);
+  }
+  .workspace.collapsed {
+    --rail: 80px;
+  }
+  .workspace.collapsed aside a > span:not(.brand),
+  .workspace.collapsed aside .brand > span,
+  .workspace.collapsed aside small {
+    display: none;
+  }
+  .workspace.collapsed aside a {
+    justify-content: center;
+    padding: 0;
+  }
+  .stage {
+    transition: margin-left 0.2s ease;
+  }
+}
+@media (max-width: 1023px) {
+  .expanded .drawerClose {
+    display: flex;
+  }
+  .profileLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .stage > header strong {
+    font-size: 13px;
+  }
+  .stage > header .icon {
+    flex: none;
+  }
+  .modes {
+    gap: 6px;
+  }
+  .mode {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .mode span:last-child {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 54px;
+  }
+  .swatch {
+    height: 49px;
+    gap: 4px;
+    padding: 5px;
+  }
+  .profileLayout .admin-card-body {
+    padding: 10px 0;
+  }
+  .profileBanner .identity {
+    flex-basis: 160px;
+  }
+  .profileBanner button {
+    width: 100%;
+  }
+  .stage > header {
+    gap: 2px;
+  }
+  .profileLayout .admin-info-row {
+    gap: 8px;
+  }
+  .stage > header .themeSwitch {
+    margin-left: auto;
+  }
+}
+@media (max-width: 430px) {
+  html[data-size] .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quizGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

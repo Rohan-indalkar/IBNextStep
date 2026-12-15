@@ -1,221 +1,203 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Box, TextField, InputAdornment, Button, Typography, Stack } from '@mui/material';
-import { SearchOutlined } from '@mui/icons-material';
-import AppShell from '../../components/AppShell';
-import AdminSidebar from '../../components/AdminSidebar';
-import PageHeader from '../../components/PageHeader';
-import DataTable from '../../components/DataTable';
-import Modal from '../../components/Modal';
-import StatusBadge from '../../components/StatusBadge';
-import { ErrorState } from '../../components/States';
-import { useConfirm } from '../../components/ConfirmDialog';
-import { useToast } from '../../context/ToastContext';
+import { useEffect, useState } from 'react';
+import PageHeader from '../../components/admin/PageHeader';
+import Toolbar, { SearchInput } from '../../components/admin/Toolbar';
+import DataTable from '../../components/admin/DataTable';
+import ActionMenu from '../../components/admin/ActionMenu';
+import Modal, { ConfirmDialog } from '../../components/admin/Modal';
+import Button from '../../components/Button';
+import Toast from '../../components/Toast';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
-import {
-  searchDepartments,
-  createDepartment,
-  updateDepartment,
-  deleteDepartment,
-} from '../../api/department';
+import usePagedResource from '../../hooks/usePagedResource';
+import * as departmentApi from '../../api/departmentApi';
+import { formatDate } from '../../utils/format';
+import { IconPlus, IconEdit, IconTrash, IconDepartment } from '../../components/admin/icons';
 
-const EMPTY_FORM = { name: '', description: '' };
-
-export default function Departments() {
-  const confirm = useConfirm();
-  const toast = useToast();
-
-  const [rows, setRows] = useState([]);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [nameFilter, setNameFilter] = useState('');
-  const debouncedFilter = useDebouncedValue(nameFilter, 350);
-  const [loading, setLoading] = useState(true);
+function DepartmentFormModal({ open, mode, department, onClose, onSuccess }) {
+  const isEdit = mode === 'edit';
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setError('');
-    searchDepartments({ name: debouncedFilter || undefined, page, size: 10 })
-      .then((res) => {
-        const paged = res.data.data;
-        setRows(paged.content);
-        setTotalPages(paged.totalPages);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [debouncedFilter, page]);
-
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedFilter]);
-
-  function openCreate() {
-    setEditingId(null);
-    setForm(EMPTY_FORM);
-    setFormError('');
-    setModalOpen(true);
-  }
-
-  function openEdit(dept) {
-    setEditingId(dept.id);
-    setForm({ name: dept.name, description: dept.description || '' });
-    setFormError('');
-    setModalOpen(true);
-  }
-
-  async function handleSave(e) {
-    e.preventDefault();
-    setFormError('');
-    setSaving(true);
-    try {
-      if (editingId) {
-        await updateDepartment(editingId, form);
-        toast.success('Department updated.');
-      } else {
-        await createDepartment(form);
-        toast.success('Department created.');
-      }
-      setModalOpen(false);
-      load();
-    } catch (err) {
-      setFormError(err.message);
-    } finally {
-      setSaving(false);
+    if (open) {
+      setName(department?.name || '');
+      setDescription(department?.description || '');
+      setError('');
     }
-  }
+  }, [open, department]);
 
-  async function handleDelete(dept) {
-    const ok = await confirm(`Delete "${dept.name}"? This can't be undone.`, { title: 'Delete department?', tone: 'danger' });
-    if (!ok) return;
-    setDeletingId(dept.id);
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
     try {
-      await deleteDepartment(dept.id);
-      toast.success('Department deleted.');
-      load();
+      const payload = { name, description };
+      if (isEdit) await departmentApi.updateDepartment(department.id, payload);
+      else await departmentApi.createDepartment(payload);
+      onSuccess();
     } catch (err) {
       setError(err.message);
     } finally {
-      setDeletingId(null);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={isEdit ? 'Edit Department' : 'Add Department'}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
+            {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Create Department'}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit}>
+        {error && <p className="error-text" style={{ marginBottom: 12 }}>{error}</p>}
+        <div className="field">
+          <label htmlFor="deptName">Name</label>
+          <input id="deptName" required value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="deptDesc">Description</label>
+          <textarea id="deptDesc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function Departments() {
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query);
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
+
+  const { items, pageNumber, totalPages, totalElements, loading, error, refetch } = usePagedResource(
+    departmentApi.searchDepartments,
+    { name: debouncedQuery, page, size: pageSize }
+  );
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState('create');
+  const [activeDept, setActiveDept] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  function openCreate() {
+    setFormMode('create');
+    setActiveDept(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(dept) {
+    setFormMode('edit');
+    setActiveDept(dept);
+    setFormOpen(true);
+  }
+
+  function handleFormSuccess() {
+    setFormOpen(false);
+    setToast({ type: 'success', message: formMode === 'edit' ? 'Department updated.' : 'Department created.' });
+    refetch();
+  }
+
+  async function handleDelete() {
+    setDeleteLoading(true);
+    try {
+      await departmentApi.deleteDepartment(deleteTarget.id);
+      setToast({ type: 'success', message: 'Department deleted.' });
+      setDeleteTarget(null);
+      refetch();
+    } catch (err) {
+      setToast({ type: 'error', message: err.message });
+    } finally {
+      setDeleteLoading(false);
     }
   }
 
   const columns = [
-    { key: 'name', header: 'Name' },
-    { key: 'description', header: 'Description', render: (r) => r.description || '—' },
     {
-      key: 'active',
-      header: 'Status',
-      render: (r) => <StatusBadge status={r.active ? 'ACTIVE' : 'INACTIVE'} />,
+      key: 'name',
+      header: 'Department',
+      render: (d) => (
+        <div className="admin-cell-primary">
+          <span className="admin-row-avatar">
+            <IconDepartment width={15} height={15} />
+          </span>
+          <div className="admin-cell-name">{d.name}</div>
+        </div>
+      ),
     },
+    { key: 'description', header: 'Description', render: (d) => <span className="admin-table-cell-muted">{d.description || '—'}</span> },
+    { key: 'createdAt', header: 'Created', render: (d) => formatDate(d.createdAt) },
     {
       key: 'actions',
-      header: 'Actions',
-      align: 'right',
-      render: (r) => (
-        <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', justifyContent: 'flex-end', whiteSpace: 'nowrap' }}>
-          <Button size="small" variant="outlined" color="primary" onClick={() => openEdit(r)} sx={{ py: 0.25, px: 1, minWidth: 'auto', fontSize: '0.75rem', fontWeight: 600 }}>
-            Edit
-          </Button>
-          <Button
-            size="small"
-            variant="outlined"
-            color="error"
-            disabled={deletingId === r.id}
-            onClick={() => handleDelete(r)}
-            sx={{ py: 0.25, px: 1, minWidth: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
-          >
-            {deletingId === r.id ? 'Deleting…' : 'Delete'}
-          </Button>
-        </Box>
+      header: '',
+      width: 56,
+      render: (d) => (
+        <ActionMenu
+          actions={[
+            { label: 'Edit', icon: <IconEdit width={14} height={14} />, onClick: () => openEdit(d) },
+            { label: 'Delete', icon: <IconTrash width={14} height={14} />, danger: true, onClick: () => setDeleteTarget(d) },
+          ]}
+        />
       ),
     },
   ];
 
   return (
-    <AppShell roleLabel="Administrator" sidebar={<AdminSidebar />}>
+    <div>
       <PageHeader
         title="Departments"
-        subtitle="The org units batches, users and courses are organised under."
+        subtitle="Organize students and trainers by academic department."
         actions={
-          <Button variant="contained" color="primary" onClick={openCreate}>
-            + New department
+          <Button variant="primary" onClick={openCreate}>
+            <IconPlus width={15} height={15} /> Add Department
           </Button>
         }
       />
 
-      <Box sx={{ mb: 2, maxWidth: 320 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Search by name…"
-          value={nameFilter}
-          onChange={(e) => setNameFilter(e.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchOutlined fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-          sx={{ bgcolor: 'background.paper' }}
-        />
-      </Box>
-
-      {error ? (
-        <ErrorState message={error} onRetry={load} />
-      ) : (
+      <div className="admin-card">
+        <Toolbar>
+          <SearchInput value={query} onChange={(v) => { setQuery(v); setPage(0); }} placeholder="Search departments…" />
+        </Toolbar>
         <DataTable
           columns={columns}
-          rows={rows}
+          rows={items}
           loading={loading}
-          emptyLabel="No departments yet — create one to get started."
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
+          error={error}
+          onRetry={refetch}
+          getRowKey={(d) => d.id}
+          emptyTitle="No departments found"
+          emptyDescription="Try changing your search or add the first department."
+          emptyAction={{ label: 'Add Department', onClick: openCreate }}
+          pagination={{ pageNumber, totalPages, totalElements, pageSize, onPageChange: setPage }}
         />
-      )}
+      </div>
 
-      <Modal open={modalOpen} title={editingId ? 'Edit department' : 'New department'} onClose={() => setModalOpen(false)}>
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <TextField
-            label="Name"
-            required
-            fullWidth
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="e.g. Java Full Stack"
-            size="small"
-          />
-          <TextField
-            label="Description"
-            fullWidth
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            placeholder="Optional"
-            size="small"
-          />
-          {formError && <Typography color="error" variant="body2">{formError}</Typography>}
-          
-          <Box sx={{ mt: 1 }}>
-            <Button variant="contained" color="primary" type="submit" disabled={saving} fullWidth>
-              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create department'}
-            </Button>
-          </Box>
-        </form>
-      </Modal>
-    </AppShell>
+      <DepartmentFormModal open={formOpen} mode={formMode} department={activeDept} onClose={() => setFormOpen(false)} onSuccess={handleFormSuccess} />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Department?"
+        description={`"${deleteTarget?.name}" will be permanently removed. This action may be irreversible.`}
+        confirmLabel="Delete"
+        danger
+        loading={deleteLoading}
+        onConfirm={handleDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
   );
 }
