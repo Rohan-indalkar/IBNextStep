@@ -5,10 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -30,20 +29,27 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "student_evaluations")
+@Entity
+@Table(name = "student_evaluations", indexes = {@Index(columnList = "student_id")})
 public class StudentEvaluation {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
+    @Column(length = 64)
     private String studentId;
+    @Column(length = 64)
     private String batchId;
 
+    @Column(length = 64)
     private String trainerId;
+    @Column(columnDefinition = "longtext")
     private String trainerName;
 
     /** Which rubric was used (Technical or Soft Skill) — matches the trainer's own type. */
+    @Enumerated(EnumType.STRING)
     private TrainerType trainerType;
 
     // ---------- Metrics snapshot at evaluation time (pulled from existing modules) ----------
@@ -59,19 +65,23 @@ public class StudentEvaluation {
     // ---------- System's automatic eligibility computation ----------
     private boolean systemEligible;
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<String> systemIneligibilityReasons = List.of();
 
     // ---------- Trainer's own rubric scoring ----------
     /** Skill name -> score out of 10, e.g. "Code Quality": 7. Rubric depends on trainerType. */
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Integer> skillScores;
     /** Average of skillScores, out of 10. */
     private Double overallRubricScore;
 
+    @Column(columnDefinition = "longtext")
     private String remarks;
 
     // ---------- Final decision (trainer can agree with or override the system) ----------
     private boolean finalEligible;
     /** Required only when finalEligible != systemEligible. */
+    @Column(columnDefinition = "longtext")
     private String overrideReason;
 
     private Instant evaluatedAt;
@@ -81,8 +91,9 @@ public class StudentEvaluation {
     private boolean edited = false;
     private Instant updatedAt;
     /** Name of the trainer who last edited this record (always the original trainer). */
+    @Column(columnDefinition = "longtext")
     private String lastEditedBy;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 }

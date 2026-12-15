@@ -4,8 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,30 +15,42 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "submission")
+@Entity
+@Table(name = "submission")
 public class Submission {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String sessionId;
+    @Column(length = 64)
     private String assessmentId;
+    @Column(length = 64)
     private String questionId;
+    @Column(length = 64)
     private String studentId;
 
+    @Enumerated(EnumType.STRING)
     private ProgrammingLanguage language;
+    @Column(columnDefinition = "longtext")
     private String code;
 
     /** true for "Run" (public test cases only, no marks) — false for "Submit" (public + hidden, marks calculated). */
     private boolean runOnly;
 
+    @Enumerated(EnumType.STRING)
     private SubmissionStatus status;
     private double marksAwarded;
 
     private Long executionTimeMs;
     private Long memoryUsedKb;
+    @Column(columnDefinition = "longtext")
     private String compilationOutput;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<TestCaseResult> testCaseResults;
 
     private Instant createdAt;

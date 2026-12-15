@@ -1,9 +1,9 @@
 package com.infobeans.ibnextstep.codingassessment;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface CodingQuestionRepository extends MongoRepository<CodingQuestion, String> {
+public interface CodingQuestionRepository extends JpaRepository<CodingQuestion, String> {
     List<CodingQuestion> findByAssessmentIdOrderByOrderAsc(String assessmentId);
 }

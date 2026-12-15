@@ -4,11 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.CompoundIndex;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,27 +19,34 @@ import java.time.LocalDate;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "attendance_records")
-@CompoundIndex(name = "batch_student_date_idx", def = "{'batchId': 1, 'studentId': 1, 'date': 1}", unique = true)
+@Entity
+@Table(name = "attendance_records", uniqueConstraints = @UniqueConstraint(columnNames = {"batch_id","student_id","date"}))
 public class AttendanceRecord {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String batchId;
+    @Column(length = 64)
     private String studentId;
 
     /** Trainer who last created/updated this entry. */
+    @Column(length = 64)
     private String markedByTrainerId;
 
     private LocalDate date;
+    @Enumerated(EnumType.STRING)
     private AttendanceStatus status;
 
+    @Column(columnDefinition = "longtext")
     private String remarks;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 }

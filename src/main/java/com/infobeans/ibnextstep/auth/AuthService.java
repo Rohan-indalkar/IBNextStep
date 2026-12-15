@@ -29,6 +29,7 @@ public class AuthService {
     private final AuditLogService auditLogService;
 
     /** Step 1: validate credentials, then issue and email a 2FA OTP. */
+    @org.springframework.transaction.annotation.Transactional
     public void login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BadRequestException("Invalid email or password"));
@@ -67,6 +68,7 @@ public class AuthService {
         return new AuthResponse(token, user.getRole().name(), user.getEmail(), user.isMustChangePassword());
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void forgotPassword(ForgotPasswordRequest request) {
         User user = getUserOrThrow(request.getEmail());
 

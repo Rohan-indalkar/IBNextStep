@@ -4,9 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,30 +16,39 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "batches")
+@Entity
+@Table(name = "batches")
 public class Batch {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
     private String name;
+    @Column(length = 64)
     private String courseId;
 
+    @Column(length = 64)
     private String technicalTrainerId;
+    @Column(length = 64)
     private String softSkillTrainerId;
 
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<String> studentIds = List.of();
 
     private LocalDate startDate;
     private LocalDate endDate;
 
+    @Enumerated(EnumType.STRING)
     private BatchStatus status;
 
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<TimetableEntry> timetable = List.of();
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
 
     public enum BatchStatus {

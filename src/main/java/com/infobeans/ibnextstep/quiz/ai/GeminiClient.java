@@ -26,7 +26,7 @@ import java.time.Duration;
 public class GeminiClient {
 
     private static final String ENDPOINT_TEMPLATE =
-            "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s";
+            "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
 
     @Value("${app.gemini.api-key:}")
     private String apiKey;
@@ -42,6 +42,10 @@ public class GeminiClient {
 
     
     /** Sends one prompt, returns Gemini's raw text response (expected to be a JSON string per our prompt instructions — parsed by the caller). */
+    public boolean configured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
     public String generate(String prompt) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException(
@@ -58,7 +62,8 @@ public class GeminiClient {
             ));
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(String.format(ENDPOINT_TEMPLATE, model, apiKey)))
+                    .uri(URI.create(String.format(ENDPOINT_TEMPLATE, model)))
+                    .header("x-goog-api-key", apiKey)
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(60))
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
@@ -67,7 +72,7 @@ public class GeminiClient {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
-                log.error("Gemini API returned {}: {}", response.statusCode(), response.body());
+                log.error("Gemini API returned {}", response.statusCode());
                 throw new RuntimeException("Gemini API request failed with status " + response.statusCode());
             }
 
@@ -75,15 +80,17 @@ public class GeminiClient {
             JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
 
             if (textNode.isMissingNode()) {
-                log.error("Unexpected Gemini response shape: {}", response.body());
+                log.error("Unexpected Gemini response shape");
                 throw new RuntimeException("Could not extract text from Gemini response");
             }
 
             return textNode.asText();
 
-        } catch (java.io.IOException | InterruptedException e) {
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException("Failed to call Gemini API: " + e.getMessage(), e);
+            throw new RuntimeException("Gemini call interrupted", e);
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Gemini connection failed", e);
         }
     }
 }

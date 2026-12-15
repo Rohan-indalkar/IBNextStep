@@ -181,7 +181,8 @@ public class StudentAssessmentService {
         Submission submission = buildSubmissionRecord(session, question, request.getLanguage(), request.getCode(), false, executions);
         submission = submissionRepository.save(submission);
 
-        session.setTotalMarksAwarded(session.getTotalMarksAwarded() + submission.getMarksAwarded());
+        session.setTotalMarksAwarded(submissionRepository.bestMarksByQuestion(session.getId())
+                .stream().mapToDouble(Double::doubleValue).sum());
         sessionRepository.save(session);
 
         logActivity(session, ActivityAction.SUBMIT, "Submitted question " + question.getTitle()

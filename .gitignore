@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local Spring Boot settings
+/.env
+/.env.*
+!/.env.example
+
+/uploads/
+/bin/
+/private-backups/
+*.zip

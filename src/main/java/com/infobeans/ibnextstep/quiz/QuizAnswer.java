@@ -4,8 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.List;
 
@@ -14,18 +15,27 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "quiz_answer")
+@Entity
+@Table(name = "quiz_answer")
 public class QuizAnswer {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
+    @Column(length = 64)
     private String attemptId;
+    @Column(length = 64)
     private String quizId;
+    @Column(length = 64)
     private String studentId;
+    @Column(length = 64)
     private String questionBankId;
+    @Column(columnDefinition = "longtext")
     private String questionText;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<String> studentAnswer;
     private boolean correct;
     private double marksAwarded;

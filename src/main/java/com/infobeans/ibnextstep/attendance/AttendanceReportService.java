@@ -20,8 +20,8 @@ public class AttendanceReportService {
 
     private final AttendanceService attendanceService;
 
-    public byte[] exportMyMonthlyReport(String studentEmail, int year, int month) {
-        StudentMonthlyAttendanceResponse summary = attendanceService.getMyMonthlyAttendance(studentEmail, year, month);
+    public byte[] exportMyMonthlyReport(String studentId, int year, int month) {
+        StudentMonthlyAttendanceResponse summary = attendanceService.getMyMonthlyAttendance(studentId, year, month);
 
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
             XSSFSheet sheet = workbook.createSheet("Attendance");

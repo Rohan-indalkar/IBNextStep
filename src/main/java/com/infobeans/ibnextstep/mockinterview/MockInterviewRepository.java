@@ -1,10 +1,10 @@
 package com.infobeans.ibnextstep.mockinterview;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface MockInterviewRepository extends MongoRepository<MockInterview, String>, MockInterviewRepositoryCustom {
+public interface MockInterviewRepository extends JpaRepository<MockInterview, String>, MockInterviewRepositoryCustom {
 
     List<MockInterview> findByStudentIdAndStatus(String studentId, MockInterviewStatus status);
 }

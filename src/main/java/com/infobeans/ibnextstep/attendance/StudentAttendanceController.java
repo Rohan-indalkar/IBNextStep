@@ -22,6 +22,13 @@ import java.util.List;
 public class StudentAttendanceController {
 
     private final AttendanceService attendanceService;
+    private final com.infobeans.ibnextstep.user.UserRepository users;
+
+    private String studentId(Authentication auth) {
+        return users.findByEmail(auth.getName())
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Unknown account"))
+                .getId();
+    }
     private final AttendanceReportService attendanceReportService;
 
     /** "View Attendance Record" — view only, no edit endpoint exists on this controller. */
@@ -30,7 +37,7 @@ public class StudentAttendanceController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             Authentication auth) {
-        return ApiResponse.success(attendanceService.getMyAttendanceRecord(auth.getName(), from, to));
+        return ApiResponse.success(attendanceService.getMyAttendanceRecord(studentId(auth), from, to));
     }
 
     /** "View Monthly Attendance" + "View Attendance Percentage". */
@@ -39,7 +46,7 @@ public class StudentAttendanceController {
             @RequestParam int year,
             @RequestParam int month,
             Authentication auth) {
-        return ApiResponse.success(attendanceService.getMyMonthlyAttendance(auth.getName(), year, month));
+        return ApiResponse.success(attendanceService.getMyMonthlyAttendance(studentId(auth), year, month));
     }
 
     /** "Download Attendance Report (Optional)". */
@@ -48,7 +55,7 @@ public class StudentAttendanceController {
             @RequestParam int year,
             @RequestParam int month,
             Authentication auth) {
-        byte[] excelBytes = attendanceReportService.exportMyMonthlyReport(auth.getName(), year, month);
+        byte[] excelBytes = attendanceReportService.exportMyMonthlyReport(studentId(auth), year, month);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=attendance_" + year + "_" + month + ".xlsx")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)

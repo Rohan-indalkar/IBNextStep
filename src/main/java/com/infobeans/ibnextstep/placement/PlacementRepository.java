@@ -2,11 +2,11 @@ package com.infobeans.ibnextstep.placement;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface PlacementRepository extends MongoRepository<Placement, String> {
+public interface PlacementRepository extends JpaRepository<Placement, String> {
 
     Page<Placement> findByStatus(PlacementStatus status, Pageable pageable);
 

@@ -5,11 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
@@ -18,38 +16,46 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "assignment_submissions")
+@Entity
+@Table(name = "assignment_submissions", indexes = {@Index(columnList = "assignment_id"), @Index(columnList = "student_id"), @Index(columnList = "status")})
 public class AssignmentSubmission {
 
     @Id
+    @org.hibernate.annotations.UuidGenerator
+    @Column(length = 64)
     private String id;
 
-    @Indexed
+    @Column(length = 64)
     private String assignmentId;
 
-    @Indexed
+    @Column(length = 64)
     private String studentId;
+    @Column(columnDefinition = "longtext")
     private String studentName;
+    @Column(length = 64)
     private String batchId;
 
     /** One entry per question; questionId is null for a general (PDF-only) submission. */
     @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<AnswerEntry> answers = List.of();
 
-    @Indexed
+    @Enumerated(EnumType.STRING)
     private AssignmentSubmissionStatus status;
     private Instant submittedAt;
 
     // Practice feedback — no numeric score by design, just qualitative rating + comments.
+    @Column(columnDefinition = "longtext")
     private String feedback;
     /** 1-5 stars. */
     private Integer rating;
     private Instant gradedAt;
+    @Column(length = 64)
     private String gradedByTrainerId;
 
-    @CreatedDate
+    @org.hibernate.annotations.CreationTimestamp
     private Instant createdAt;
-    @LastModifiedDate
+    @org.hibernate.annotations.UpdateTimestamp
     private Instant updatedAt;
 
     @Data

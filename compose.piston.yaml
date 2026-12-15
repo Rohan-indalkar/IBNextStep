@@ -1,0 +1,32 @@
+# Only for a trusted local development machine or a disposable isolated VM.
+services:
+  backend:
+    environment:
+      PISTON_BASE_URL: http://piston:2000/api/v2
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    privileged: true
+    restart: unless-stopped
+    environment:
+      PISTON_RUN_TIMEOUT: "15000"
+      PISTON_COMPILE_TIMEOUT: "15000"
+      PISTON_RUN_CPU_TIME: "10000"
+    tmpfs:
+      - /tmp:exec
+    volumes:
+      - packages:/piston/packages
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:2000/api/v2/runtimes', r => process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+  runtimes:
+    image: node:22-alpine
+    depends_on:
+      piston:
+        condition: service_healthy
+    volumes:
+      - ./install-runtimes.mjs:/install.mjs:ro
+    command: ["node", "/install.mjs"]
+volumes:
+  packages:
