@@ -16,22 +16,21 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
-/**
- * Minimal local-disk storage for uploaded files.
- *
- * No cloud storage SDK (S3 etc.) is wired into this project yet, so files are
- * written under app.storage.upload-dir, namespaced by sub-folder (e.g.
- * "study-materials"), and referenced by a random file id + the relative path
- * we hand back. Swap this out for an S3-backed implementation later without
- * touching callers — they only depend on store()/load()/delete().
- */
+/** Hosted uploads use database chunks. Existing disk paths remain readable. */
 @Service
 @Slf4j
 public class FileStorageService {
 
     private final Path rootLocation;
 
-    public FileStorageService(@Value("${app.storage.upload-dir:./uploads}") String uploadDir) {
+    private final DatabaseUploads uploads;
+    private final boolean database;
+
+    public FileStorageService(@Value("${app.storage.upload-dir:./uploads}") String uploadDir,
+                              @Value("${app.storage.database:${RENDER:false}}") boolean database,
+                              DatabaseUploads uploads) {
+        this.database = database;
+        this.uploads = uploads;
         this.rootLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
         try {
             Files.createDirectories(rootLocation);
@@ -53,6 +52,8 @@ public class FileStorageService {
         String sanitized = original.replaceAll("[^a-zA-Z0-9._-]", "_");
         String relativePath = subFolder + "/" + UUID.randomUUID() + "-" + sanitized;
 
+        if (database) return uploads.store("db/" + relativePath, file);
+
         try {
             Path destination = rootLocation.resolve(relativePath).normalize();
             if (!destination.getParent().startsWith(rootLocation)) {
@@ -68,6 +69,7 @@ public class FileStorageService {
     }
 
     public Resource loadAsResource(String relativePath) {
+        if (relativePath.startsWith("db/")) return uploads.load(relativePath);
         try {
             Path file = rootLocation.resolve(relativePath).normalize();
             Resource resource = new UrlResource(file.toUri());
@@ -82,6 +84,10 @@ public class FileStorageService {
 
     public void delete(String relativePath) {
         if (relativePath == null) return;
+        if (relativePath.startsWith("db/")) {
+            uploads.delete(relativePath);
+            return;
+        }
         try {
             Files.deleteIfExists(rootLocation.resolve(relativePath).normalize());
         } catch (IOException e) {

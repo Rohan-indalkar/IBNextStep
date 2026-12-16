@@ -27,6 +27,25 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 @SpringBootTest(properties="app.storage.upload-dir=target/test-uploads", classes = com.infobeans.ibnextstep.IbNextStepApplication.class)
 @EnabledIfEnvironmentVariable(named = "MYSQL_URL", matches = ".*/ib_test([?].*)?")
 class IbNextStepApplicationTests {
+    @Autowired com.infobeans.ibnextstep.common.util.DatabaseUploads uploads;
+
+    @Test @Transactional
+    void persistentUploadRoundTrip() throws Exception {
+        byte[] bytes = new byte[1048593];
+        new java.util.Random(9).nextBytes(bytes);
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "sample.pdf", "application/pdf", bytes);
+        var service = new com.infobeans.ibnextstep.common.util.FileStorageService("target/test-uploads", true, uploads);
+        String path = service.store(file, "resumes");
+        assertThat(path).startsWith("db/resumes/");
+        var fresh = new com.infobeans.ibnextstep.common.util.FileStorageService("target/other-dir", false, uploads);
+        var resource = fresh.loadAsResource(path);
+        assertThat(resource.contentLength()).isEqualTo(bytes.length);
+        assertThat(resource.getContentAsByteArray()).isEqualTo(bytes);
+        fresh.delete(path);
+        assertThatThrownBy(() -> fresh.loadAsResource(path)).isInstanceOf(
+                com.infobeans.ibnextstep.common.exception.BadRequestException.class);
+    }
+
     @Autowired ReadinessController api;
     @Autowired UserRepository users;
     @Autowired BatchRepository batches;

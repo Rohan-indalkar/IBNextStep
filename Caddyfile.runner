@@ -1,0 +1,18 @@
+{$RUNNER_DOMAIN} {
+    @execute {
+        method POST
+        path /api/v2/execute
+        header Authorization "Bearer {$RUNNER_TOKEN}"
+    }
+    handle @execute {
+        request_body {
+            max_size 1MB
+        }
+        reverse_proxy piston:2000 {
+            header_up -Authorization
+        }
+    }
+    handle {
+        respond 403
+    }
+}

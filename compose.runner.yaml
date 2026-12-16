@@ -1,0 +1,30 @@
+name: ibnextstep-runner
+services:
+  piston:
+    extends:
+      file: compose.piston.yaml
+      service: piston
+  runtimes:
+    extends:
+      file: compose.piston.yaml
+      service: runtimes
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      runtimes:
+        condition: service_completed_successfully
+    environment:
+      RUNNER_DOMAIN: ${RUNNER_DOMAIN:?Set the dedicated runner hostname}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?Set a random hex token}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.runner:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - gateway-config:/config
+volumes:
+  packages:
+  certificates:
+  gateway-config:
