@@ -1,14 +1,7 @@
 import axiosInstance from './axiosInstance';
 
-// Every call here maps 1:1 to AuthController.java — no invented endpoints.
-// Note the real login flow is two steps, not one: POST /login only sends
-// an OTP to the user's email; POST /verify-login-otp is what actually
-// returns the JWT (AuthResponse). There is no /register endpoint in the
-// backend, so no register call exists here on purpose.
-
+// Login returns a session or a challenge with otpRequired set to true.
 export function login({ email, password }) {
-  // Backend: LoginRequest { email, password } -> ApiResponse<Void>
-  // (message: "OTP sent to your registered email...")
   return axiosInstance.post('/auth/login', { email, password });
 }
 

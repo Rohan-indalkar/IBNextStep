@@ -16,9 +16,10 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ApiResponse<Void> login(@Valid @RequestBody LoginRequest request) {
-        authService.login(request);
-        return ApiResponse.success("OTP sent to your registered email. Please verify to continue.", null);
+    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request);
+        return ApiResponse.success(response.isOtpRequired()
+                ? "OTP sent to your registered email." : "Login successful", response);
     }
 
     @PostMapping("/verify-login-otp")

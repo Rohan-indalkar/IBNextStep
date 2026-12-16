@@ -11,9 +11,7 @@ export function AuthProvider({ children }) {
     () => localStorage.getItem('ibns_must_change_password') === 'true',
   );
 
-  // Called once verify-login-otp returns a real AuthResponse from the
-  // backend. Nothing here is invented — token/role/email/mustChangePassword
-  // are exactly the fields AuthResponse.java declares.
+  // Both direct and OTP-verified logins use the same session.
   const applySession = useCallback((authResponse) => {
     const { token: t, role: r, email: e, mustChangePassword: m } = authResponse;
     localStorage.setItem('ibns_token', t);

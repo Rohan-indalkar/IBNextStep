@@ -16,6 +16,16 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
+    public record TwoFactorRequest(@jakarta.validation.constraints.NotNull Boolean enabled,
+                                   @jakarta.validation.constraints.NotBlank String currentPassword) {}
+
+    @PutMapping("/two-factor")
+    public ApiResponse<UserResponse> setTwoFactor(Authentication authentication,
+                                                  @Valid @RequestBody TwoFactorRequest request) {
+        return ApiResponse.success(profileService.setTwoFactor(authentication.getName(),
+                request.enabled(), request.currentPassword()));
+    }
+
     @GetMapping
     public ApiResponse<UserResponse> getProfile(Authentication authentication) {
         return ApiResponse.success(profileService.getProfile(authentication.getName()));

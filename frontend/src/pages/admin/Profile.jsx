@@ -5,6 +5,7 @@ import { title } from '../../utils/title';
 import PageHeader from '../../components/admin/PageHeader';
 import { ErrorState, CardSkeleton } from '../../components/admin/States';
 import StatusBadge from '../../components/admin/StatusBadge';
+import TwoFactorSettings from '../../components/TwoFactorSettings';
 import Button from '../../components/Button';
 import Toast from '../../components/Toast';
 import * as profileApi from '../../api/profileApi';
@@ -208,6 +209,14 @@ export default function Profile() {
           )}
         </section>
       </div>
+      <TwoFactorSettings
+        enabled={profile.twoFactorEnabled}
+        onSaved={(updated) => {
+          setProfile(updated);
+          setToast({ type: 'success', message: updated.twoFactorEnabled
+            ? 'Two-factor authentication enabled.' : 'Two-factor authentication disabled.' });
+        }}
+      />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );

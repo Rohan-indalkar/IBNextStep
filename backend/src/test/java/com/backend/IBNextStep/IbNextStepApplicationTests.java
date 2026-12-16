@@ -102,7 +102,7 @@ class IbNextStepApplicationTests {
         request.setEmail("login@example.test");
         request.setPassword("temporary-test-only");
         var user = users.save(User.builder().email(request.getEmail()).password(encoder.encode(request.getPassword()))
-                .role(Role.STUDENT).status(UserStatus.ACTIVE).build());
+                .role(Role.STUDENT).status(UserStatus.ACTIVE).twoFactorEnabled(true).build());
         login.login(request);
         em.flush();
         em.clear();
@@ -445,7 +445,7 @@ class IbNextStepApplicationTests {
 
     @Test @Transactional
     void smtpFailureReturnsServiceUnavailable() throws Exception {
-        var user = users.saveAndFlush(User.builder().email("otp@example.test").status(UserStatus.ACTIVE)
+        var user = users.saveAndFlush(User.builder().email("otp@example.test").twoFactorEnabled(true).status(UserStatus.ACTIVE)
                 .role(Role.STUDENT).password(encoder.encode("sample-password")).build());
         org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("sensitive-detail"))
             .when(mail).sendOtp(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString(),
@@ -615,7 +615,7 @@ class IbNextStepApplicationTests {
             String email = role.name().toLowerCase() + "-swagger@example.test";
             String password = java.util.UUID.randomUUID().toString();
             var user = users.save(User.builder().email(email).password(encoder.encode(password))
-                    .role(role).status(UserStatus.ACTIVE).firstName("Swagger").lastName("Test").build());
+                    .role(role).status(UserStatus.ACTIVE).twoFactorEnabled(true).firstName("Swagger").lastName("Test").build());
             em.flush();
             authPost("/api/auth/login", java.util.Map.of("email",email,"password",password));
             em.flush();
@@ -649,6 +649,45 @@ class IbNextStepApplicationTests {
             java.nio.file.Files.write(java.nio.file.Path.of("target/swagger-check.txt"),results);
         }
         assertThat(results).isNotEmpty().noneMatch(line -> line.matches("[A-Z]+ 5[0-9]{2} .*"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(Role.class)
+    @Transactional
+    void optionalLoginOtp(Role role) throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        String email = role.name().toLowerCase() + "-security@example.test";
+        String password = java.util.UUID.randomUUID().toString();
+        var student = users.saveAndFlush(User.builder().role(role).email(email).status(UserStatus.ACTIVE)
+                .password(encoder.encode(password)).mustChangePassword(false).build());
+        var credentials = java.util.Map.of("email", email, "password", password);
+        var direct = json.readTree(authPost("/api/auth/login", credentials)).path("data");
+        assertThat(direct.path("token").asText("")).isNotBlank();
+        assertThat(direct.path("otpRequired").asBoolean()).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(mail);
+        String bearer = "Bearer " + direct.get("token").asText();
+        for (boolean enabled : new boolean[]{true, false}) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .put("/api/profile/two-factor").header("Authorization", bearer)
+                    .contentType("application/json").content(json.writeValueAsBytes(java.util.Map.of(
+                            "enabled", enabled, "currentPassword", password))))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .jsonPath("$.data.twoFactorEnabled").value(enabled));
+            em.flush();
+            em.clear();
+            var result = json.readTree(authPost("/api/auth/login", credentials)).path("data");
+            assertThat(result.get("otpRequired").asBoolean()).isEqualTo(enabled);
+            if (enabled) {
+                assertThat(result.path("token").asText("")).isEmpty();
+                String otp = users.findById(student.getId()).orElseThrow().getOtpCode();
+                var verified = json.readTree(authPost("/api/auth/verify-login-otp",
+                        java.util.Map.of("email", email, "otp", otp)));
+                assertThat(verified.at("/data/token").asText("")).isNotBlank();
+            } else {
+                assertThat(result.path("token").asText("")).isNotBlank();
+            }
+        }
     }
 
     private byte[] authPost(String path, java.util.Map<String,String> body) throws Exception {

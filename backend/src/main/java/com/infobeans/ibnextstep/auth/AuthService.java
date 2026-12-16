@@ -28,10 +28,9 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final AuditLogService auditLogService;
 
-    /** Step 1: validate credentials, then issue and email a 2FA OTP. */
     @org.springframework.transaction.annotation.Transactional
-    public void login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.getEmail())
+    public AuthResponse login(LoginRequest request) {
+        User user = userRepository.findLockedByEmail(request.getEmail())
                 .orElseThrow(() -> new BadRequestException("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -42,6 +41,10 @@ public class AuthService {
             throw new BadRequestException("This account has been deactivated. Contact your administrator.");
         }
 
+        if (!user.isTwoFactorEnabled()) {
+            return issueSession(user);
+        }
+
         String otp = otpGenerator.generate();
         user.setOtpCode(otp);
         user.setOtpExpiry(otpGenerator.expiryFromNow());
@@ -49,15 +52,25 @@ public class AuthService {
         userRepository.save(user);
 
         emailService.sendOtp(user.getEmail(), otp, "login verification");
+        return new AuthResponse(true, null, null, user.getEmail(), false);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public AuthResponse verifyLoginOtp(VerifyOtpRequest request) {
-        User user = getUserOrThrow(request.getEmail());
+        User user = userRepository.findLockedByEmail(request.getEmail())
+                .orElseThrow(() -> new BadRequestException("Invalid login request"));
+        if (!user.isTwoFactorEnabled() || user.getStatus() != com.infobeans.ibnextstep.user.UserStatus.ACTIVE) {
+            throw new BadRequestException("Please sign in again");
+        }
         validateOtp(user, request.getOtp(), User.OtpPurpose.LOGIN_2FA);
 
         clearOtp(user);
         userRepository.save(user);
 
+        return issueSession(user);
+    }
+
+    private AuthResponse issueSession(User user) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole().name());
         String token = jwtUtil.generateToken(user.getEmail(), claims);
@@ -65,7 +78,7 @@ public class AuthService {
         auditLogService.log(user.getId(), user.getEmail(), user.getRole().name(),
                 "LOGIN", "User logged in", null);
 
-        return new AuthResponse(token, user.getRole().name(), user.getEmail(), user.isMustChangePassword());
+        return new AuthResponse(false, token, user.getRole().name(), user.getEmail(), user.isMustChangePassword());
     }
 
     @org.springframework.transaction.annotation.Transactional

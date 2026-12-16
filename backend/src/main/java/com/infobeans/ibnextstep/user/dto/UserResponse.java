@@ -24,6 +24,7 @@ public class UserResponse {
     private UserStatus status;
     private String departmentId;
  
+    private boolean twoFactorEnabled;
     private Instant createdAt;
 
     public static UserResponse from(User user) {
@@ -37,6 +38,7 @@ public class UserResponse {
                 user.getStatus(),
                 user.getDepartmentId(),
                 
+                user.isTwoFactorEnabled(),
                 user.getCreatedAt()
         );
     }

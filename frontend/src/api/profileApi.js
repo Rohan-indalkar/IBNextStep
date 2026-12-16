@@ -15,3 +15,7 @@ export function updateMyProfile(payload) {
 export function changeMyPassword(payload) {
   return axiosInstance.post('/profile/change-password', payload);
 }
+
+export function setTwoFactor(enabled, currentPassword) {
+  return axiosInstance.put('/profile/two-factor', { enabled, currentPassword });
+}

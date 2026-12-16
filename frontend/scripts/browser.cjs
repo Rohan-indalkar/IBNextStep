@@ -54,6 +54,7 @@ server.listen(0, '127.0.0.1', async () => {
           versions: [{ versionNumber: 1, fileName: 'Test.pdf', aiAnalysis: { overallScore: 75 } }],
         };
       if (/resumes$|mine$|student\/assignments/.test(u.pathname)) data = [row];
+      if (u.pathname.endsWith('/auth/login')) data = { otpRequired: true };
       if (u.pathname.endsWith('/auth/verify-login-otp'))
         data = { token: 'test-only', role: 'STUDENT', email: 'test@example.test' };
       if (u.pathname.includes('/trainer/student-evaluations/batch/'))

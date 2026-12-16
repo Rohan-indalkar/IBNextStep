@@ -10,14 +10,6 @@ import { useAuth, ROLE_HOME } from '../context/session';
 import * as authApi from '../api/authApi';
 import '../styles/login.css';
 
-// NOTE on the real backend flow: AuthController.login() does NOT return a
-// token — it only emails an OTP. The token comes back from
-// verify-login-otp. So "Login" here is genuinely two steps against the
-// real API, not a UI decoration. Modes:
-//   'password'     — email + password (POST /auth/login)
-//   'otp'          — enter the emailed OTP (POST /auth/verify-login-otp)
-//   'forgot-email' — request a reset OTP (POST /auth/forgot-password)
-//   'forgot-reset' — OTP + new password (POST /auth/reset-password)
 export default function Login() {
   const { applySession } = useAuth();
 
@@ -37,12 +29,28 @@ export default function Login() {
     setToast({ type, message });
   }
 
+  function completeLogin(authResponse) {
+    if (!authResponse?.token || !ROLE_HOME[authResponse.role])
+      throw Error('The server returned an incomplete session. Please sign in again.');
+    applySession(authResponse);
+    showToast('success', 'Login successful.');
+  }
+
   async function handlePasswordSubmit(e) {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const res = await authApi.login({ email, password });
+      const res = await authApi.login({ email: email.trim(), password });
+      setPassword('');
+      if (res.data.data?.token) {
+        completeLogin(res.data.data);
+        return;
+      }
+      if (!res.data.data?.otpRequired)
+        throw Error('Sign-in could not be completed. Please try again.');
+      setEmail(res.data.data.email || email.trim());
+      setOtp('');
       showToast('success', res.data.message || 'OTP sent to your registered email.');
       setMode('otp');
     } catch (err) {
@@ -58,11 +66,7 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await authApi.verifyLoginOtp({ email, otp });
-      const authResponse = res.data.data;
-      if (!authResponse?.token || !ROLE_HOME[authResponse.role])
-        throw Error('The server returned an incomplete session. Please sign in again.');
-      applySession(authResponse);
-      showToast('success', 'Login successful.');
+      completeLogin(res.data.data);
     } catch (err) {
       setError(err.message);
     } finally {

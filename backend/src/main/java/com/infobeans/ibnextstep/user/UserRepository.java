@@ -10,6 +10,9 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     Optional<User> findByEmail(String email);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findLockedByEmail(String email);
+
     boolean existsByEmail(String email);
 
     Page<User> findByRole(Role role, Pageable pageable);

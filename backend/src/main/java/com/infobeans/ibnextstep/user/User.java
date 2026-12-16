@@ -57,6 +57,9 @@ public class User {
     @Enumerated(EnumType.STRING)
     private OtpPurpose otpPurpose;
 
+    @Column(name = "two_factor_enabled", nullable = false)
+    private boolean twoFactorEnabled;
+
     private boolean mustChangePassword;
 
     // --- Placement readiness (rolling score fed by mock interviews today;
