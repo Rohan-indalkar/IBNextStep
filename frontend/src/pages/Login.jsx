@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { waitForServer } from '../api/axiosInstance';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { Journey } from '../components/Journey';
@@ -21,6 +22,18 @@ export default function Login() {
   const [forgotOtp, setForgotOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => { waitForServer().catch(() => {}); }, []);
+
+  async function ensureReady() {
+    setWaiting(true);
+    try {
+      await waitForServer();
+    } finally {
+      setWaiting(false);
+    }
+  }
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
@@ -41,6 +54,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
+      await ensureReady();
       const res = await authApi.login({ email: email.trim(), password });
       setPassword('');
       if (res.data.data?.token) {
@@ -79,6 +93,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
+      await ensureReady();
       const res = await authApi.forgotPassword({ email: forgotEmail });
       showToast('success', res.data.message || 'OTP sent to your registered email.');
       setMode('forgot-reset');
@@ -142,6 +157,11 @@ export default function Login() {
           <a href="/">
             <Logo />
           </a>
+          {waiting && (
+            <p role="status" style={{ marginBlock: 16, color: 'var(--color-text-muted)' }}>
+              Connecting to the server. After inactivity this can take a minute. Please keep this page open.
+            </p>
+          )}
           <AnimatePresence mode="wait">
             {mode === 'password' && (
               <motion.form
@@ -181,6 +201,7 @@ export default function Login() {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20 }}>
                   <button
                     type="button"
+                    disabled={loading}
                     className="link-btn"
                     onClick={() => {
                       setError('');
@@ -199,7 +220,7 @@ export default function Login() {
                 )}
 
                 <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%' }}>
-                  {loading ? 'Logging in…' : 'Login'}
+                  {waiting ? 'Connecting...' : loading ? 'Logging in…' : 'Login'}
                 </Button>
 
                 {/* No backend /register endpoint exists — Register link intentionally omitted, per spec §2. */}
@@ -298,7 +319,7 @@ export default function Login() {
                   disabled={loading}
                   style={{ width: '100%', marginBottom: 12 }}
                 >
-                  {loading ? 'Sending…' : 'Send OTP'}
+                  {waiting ? 'Connecting...' : loading ? 'Sending…' : 'Send OTP'}
                 </Button>
                 <button
                   type="button"

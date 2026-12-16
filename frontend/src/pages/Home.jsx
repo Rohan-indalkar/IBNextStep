@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from 'react';
+﻿import { waitForServer } from '../api/axiosInstance';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { IconCourse, IconPlacement, IconRubric } from '../components/admin/icons';
@@ -148,6 +149,7 @@ function Flight({ active, choose }) {
   );
 }
 export default function Home() {
+  useEffect(() => { waitForServer().catch(() => {}); }, []);
   const [active, set] = useState(-1),
     [paused, pause] = useState(false);
   const details = useRef();
