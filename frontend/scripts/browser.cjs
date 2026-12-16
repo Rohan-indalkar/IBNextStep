@@ -155,6 +155,22 @@ server.listen(0, '127.0.0.1', async () => {
     }
     console.log('checked', n);
     page.setDefaultTimeout(5500);
+    for (const width of [375, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 540 });
+      await page.goto(url + '/admin/batches');
+      const trigger = page.locator('.admin-action-trigger').first();
+      await trigger.click();
+      const panel = page.locator('.admin-action-menu');
+      await panel.waitFor();
+      const box = await panel.boundingBox();
+      if (box.x < 0 || box.x + box.width > width || box.y < 0 || box.y + box.height > 540)
+        throw Error('Clipped actions at ' + width);
+      await panel.getByText('View', { exact: true }).click({ trial: true });
+      await panel.getByText('Edit', { exact: true }).click({ trial: true });
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+    }
+    await page.setViewportSize({ width: 1440, height: 850 });
     await page.goto(url + '/trainer/work/assignments');
     await page.locator('.actionBar').getByText('Generate with AI').click();
     await page.getByRole('combobox',{name:/^Course/}).selectOption({ label: 'Java programming' });

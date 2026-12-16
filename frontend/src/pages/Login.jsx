@@ -219,7 +219,7 @@ export default function Login() {
                   </p>
                 )}
 
-                <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%' }}>
+                <Button type="submit" busy={loading} variant="primary" disabled={loading} style={{ width: '100%' }}>
                   {waiting ? 'Connecting...' : loading ? 'Logging in…' : 'Login'}
                 </Button>
 
@@ -261,7 +261,7 @@ export default function Login() {
                 )}
 
                 <Button
-                  type="submit"
+                  type="submit" busy={loading}
                   variant="primary"
                   disabled={loading}
                   style={{ width: '100%', marginBottom: 12 }}
@@ -314,7 +314,7 @@ export default function Login() {
                 )}
 
                 <Button
-                  type="submit"
+                  type="submit" busy={loading}
                   variant="primary"
                   disabled={loading}
                   style={{ width: '100%', marginBottom: 12 }}
@@ -376,7 +376,7 @@ export default function Login() {
                 )}
 
                 <Button
-                  type="submit"
+                  type="submit" busy={loading}
                   variant="primary"
                   disabled={loading}
                   style={{ width: '100%', marginBottom: 12 }}

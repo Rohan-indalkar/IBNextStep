@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
+import { Loading } from '../components/Loading';
 import { NavLink, Link, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/session';
 import { useAppearance } from '../hooks/useAppearance';
@@ -193,7 +194,7 @@ export default function DashboardShell() {
                 All actions →
               </Link>
             )}
-          <Outlet />
+          <Suspense fallback={<Loading />}><Outlet /></Suspense>
         </main>
       </div>
     </div>

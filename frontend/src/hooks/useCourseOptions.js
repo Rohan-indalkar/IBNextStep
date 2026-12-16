@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import * as courseApi from '../api/courseApi';
 
-export default function useCourseOptions() {
+export default function useCourseOptions(enabled = true) {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     (async () => {
       try {
@@ -20,7 +21,7 @@ export default function useCourseOptions() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   return { courses, loading };
 }

@@ -3,9 +3,10 @@ import Modal from './Modal';
 import Button from '../Button';
 import useCourseOptions from '../../hooks/useCourseOptions';
 
-export default function BatchFormModal({ open, mode, batch, onClose, onSuccess, onSubmit }) {
+export default function BatchFormModal({ courses: supplied, open, mode, batch, onClose, onSuccess, onSubmit }) {
   const isEdit = mode === 'edit';
-  const { courses } = useCourseOptions();
+  const options = useCourseOptions(open && !supplied);
+  const courses = supplied ?? options.courses;
   const [name, setName] = useState('');
   const [courseId, setCourseId] = useState('');
   const [startDate, setStartDate] = useState('');

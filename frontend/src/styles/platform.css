@@ -589,20 +589,23 @@ meter::-webkit-meter-optimum-value {
     background-position: 200%;
   }
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes progress-bars {
+  0%, 100% { background-size: 4px 35%, 4px 65%, 4px 100%; }
+  50% { background-size: 4px 100%, 4px 45%, 4px 70%; }
 }
-button[aria-busy='true']:before {
+button[aria-busy='true']::before {
   content: '';
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+  flex: none;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  --bar: linear-gradient(currentColor, currentColor);
+  background: var(--bar) left bottom, var(--bar) center bottom, var(--bar) right bottom;
+  background-repeat: no-repeat;
+  background-size: 4px 35%, 4px 65%, 4px 100%;
+  animation: progress-bars 850ms ease-in-out infinite;
 }
+button[aria-busy='true']:disabled { opacity: 1 !important; cursor: progress !important; }
 @media (max-width: 1023px) {
   .workspace {
     --rail: 80px;

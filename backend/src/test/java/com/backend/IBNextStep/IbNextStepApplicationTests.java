@@ -70,7 +70,7 @@ class IbNextStepApplicationTests {
         api.admission(sid,new ReadinessController.Admission(now));
         api.review(new ReadinessController.Review(sid,bid,5,4,3,4,"Practice listening"),auth);
         assertThat(api.english(sid,bid,auth).getData().toString()).contains("80");
-        assertThat(api.compare().getData().toString()).contains("Training");
+        assertThat(api.compare().getData().toString()).contains("Training", "enrolled=1", "englishReviewed=1", "englishPercent=80");
         assertThatThrownBy(() -> api.outcome(app.getId(),new ReadinessController.Outcome(now,now.minusSeconds(1)),auth))
                 .isInstanceOf(com.infobeans.ibnextstep.common.exception.BadRequestException.class);
         api.outcome(app.getId(),new ReadinessController.Outcome(now,now),auth);

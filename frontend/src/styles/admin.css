@@ -781,16 +781,16 @@
 }
 
 .admin-action-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  min-width: 170px;
+  position: fixed;
+  width: min(210px, calc(100vw - 20px));
+  padding: 5px;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   box-shadow: var(--shadow-pop);
-  z-index: 45;
-  overflow: hidden;
+  z-index: 1100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .admin-action-menu button {

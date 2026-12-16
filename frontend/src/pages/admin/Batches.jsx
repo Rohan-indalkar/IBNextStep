@@ -130,6 +130,7 @@ export default function Batches() {
       </div>
 
       <BatchFormModal
+        courses={courses}
         open={formOpen}
         mode={formMode}
         batch={activeBatch}

@@ -510,3 +510,65 @@ html
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+html {
+  --positive: #067557;
+  --info: #235bbb;
+  --negative: #bc223a;
+}
+html[data-theme='dark'] {
+  --positive: #63e6bf;
+  --info: #99c4ff;
+  --negative: #ff99a9;
+}
+.admin-action-menu-wrap .admin-action-trigger {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--control);
+  color: var(--sub);
+  border-radius: 12px;
+}
+.admin-action-trigger[aria-expanded='true'] {
+  background: var(--highlight);
+  color: var(--active);
+  border-color: currentColor;
+}
+.admin-action-menu button {
+  min-height: 44px;
+  border-radius: 7px;
+  gap: 12px;
+  font-size: .9rem;
+  justify-content: flex-start;
+  translate: none;
+}
+.admin-action-menu button span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+}
+.admin-action-menu button svg { width: 18px; height: 18px; }
+.admin-action-menu button[data-action='View'] span { color: var(--info); }
+.admin-action-menu button[data-action='Edit'] span { color: var(--active); }
+.admin-action-menu button[data-action='Activate'] span { color: var(--positive); }
+html .admin-action-menu button.is-danger { color: var(--negative); }
+html .admin-action-menu button:is(:hover,:focus-visible) {
+  background: color-mix(in srgb, currentColor 9%, var(--paper));
+  translate: none;
+}
+html :is(input:not([type=checkbox],[type=radio]),textarea,select):focus {
+  border-color: var(--accent-main);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-main) 16%, transparent);
+}
+html :is(input,select,textarea):is([aria-invalid=true],:user-invalid) {
+  border-color: var(--negative);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--negative) 12%, transparent);
+}
+html :is(input,select,textarea):disabled { background-color: var(--canvas); color: var(--sub); cursor: not-allowed; }
+html :is(button,a):focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .admin-action-menu { animation: reveal-actions 140ms ease-out; }
+}
+@keyframes reveal-actions { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy='true']::before { animation: none; }
+}

@@ -173,15 +173,20 @@ public class ReadinessController {
                 select batch_id,student_id,(fluency+grammar+listening+pronunciation)*5 englishScore,
                     row_number() over (partition by batch_id,student_id order by reviewed_at desc,id desc) as rn
                 from communication_reviews
+            ), members as (
+                select batch_id,student_id from scores
+                union
+                select batch_id,student_id from reviews where rn=1
             )
-            select b.id,b.name,count(m.sid) enrolled,count(s.student_id) evaluated,
+            select b.id,b.name,coalesce(json_length(b.student_ids),0) enrolled,count(s.student_id) evaluated,
                 round(avg(s.rubric),2) rubric,round(avg(s.quiz),2) quizPercent,
                 round(avg(s.coding),2) codingPercent,count(r.student_id) englishReviewed,
                 round(avg(r.englishScore),2) englishPercent
-            from batches b left join json_table(b.student_ids,'$[*]' columns(sid varchar(64) path '$')) m on true
-            left join scores s on s.batch_id=b.id and s.student_id=m.sid
-            left join reviews r on r.batch_id=b.id and r.student_id=m.sid and r.rn=1
-            group by b.id,b.name order by b.name,b.id
+            from batches b left join members m on m.batch_id=b.id
+                and json_contains(b.student_ids,json_quote(m.student_id))
+            left join scores s on s.batch_id=b.id and s.student_id=m.student_id
+            left join reviews r on r.batch_id=b.id and r.student_id=m.student_id and r.rn=1
+            group by b.id,b.name,json_length(b.student_ids) order by b.name,b.id
             """));
     }
 

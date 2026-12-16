@@ -5,6 +5,7 @@ export default function Button({
   variant = 'primary',
   type = 'button',
   disabled,
+  busy,
   children,
   onClick,
   style,
@@ -42,10 +43,10 @@ export default function Button({
   return (
     <motion.button
       type={type}
-      aria-busy={disabled && typeof children === 'string' && children.endsWith('\u2026')}
-      disabled={disabled}
+      aria-busy={busy ?? (disabled && typeof children === 'string' && children.endsWith('\u2026'))}
+      disabled={disabled || busy}
       onClick={onClick}
-      whileHover={disabled ? {} : { scale: 1.03 }}
+      whileHover={disabled ? {} : { y: -1 }}
       whileTap={disabled ? {} : { scale: 0.98 }}
       transition={{ duration: 0.15 }}
       style={{ ...base, ...variants[variant], ...style }}
