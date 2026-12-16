@@ -1,6 +1,6 @@
 # IBNextStep
 
-An institute readiness and placement platform for students, trainers, placement teams and administrators. Students can practice coding, get feedback on a resume and track job applications in one workspace.
+AI Powered Institute Readiness and Placement Platform for students, trainers, placement teams and administrators. Students can practice coding, get feedback on a resume and track job applications in one workspace.
 
 ![IBNextStep landing page](docs/home.png)
 
