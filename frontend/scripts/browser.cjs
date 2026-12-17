@@ -36,6 +36,17 @@ server.listen(0, '127.0.0.1', async () => {
             'Access-Control-Allow-Headers': 'authorization,content-type',
           },
         });
+      if (u.pathname.endsWith('/ai-mentor/chat')) {
+        const body = r.request().postDataJSON();
+        if (body.question !== 'Explain Java' || !body.records || !r.request().headers().authorization)
+          throw Error('Unexpected mentor request');
+        const fence = String.fromCharCode(96).repeat(3);
+        return r.fulfill({headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/x-ndjson'},
+          body: [{status:'Thinking'}, {delta:'**Example**\n'+fence+'java\n'}, {delta:'int number = 5;\n'+fence}, {done:'chat1'}]
+            .map(e=>JSON.stringify(e)).join('\n')+'\n'});
+      }
+      if (u.pathname.endsWith('/ai-mentor/history'))
+        return r.fulfill({json:{threads:[]},headers:{'Access-Control-Allow-Origin':'*'}});
       const row = {
         id: 'test',
         name: 'Test',
@@ -137,7 +148,8 @@ server.listen(0, '127.0.0.1', async () => {
       await page.waitForTimeout(380);
       for (const width of [375, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 850 });
-        await page.waitForTimeout(70);
+        // Wait for the 200ms sidebar transition before measuring overflow.
+        await page.waitForTimeout(300);
         const result = await page.evaluate(() => ({
           width: document.documentElement.scrollWidth,
           chars: document.body.innerText.length,
@@ -154,6 +166,32 @@ server.listen(0, '127.0.0.1', async () => {
       }
     }
     console.log('checked', n);
+    page.setDefaultTimeout(10000);
+    await page.goto(url + '/student/dashboard');
+    await page.getByLabel('Open IBNextStep AI').click();
+    await page.getByLabel('Use my records').check();
+    await page.getByLabel('Ask anything').fill('Explain Java');
+    await page.getByLabel('Send message').click();
+    await page.getByText('Copy code').waitFor();
+    await page.getByText('Regenerate').click();
+    await page.locator('.mentor-code').nth(1).waitFor();
+    await page.getByLabel('Full screen', {exact:true}).click();
+    await page.getByLabel('Restore',{exact:true}).click();
+    await page.getByLabel('Minimize',{exact:true}).click();
+    await page.setViewportSize({width:375,height:660});
+    await page.getByLabel('Open IBNextStep AI').click();
+    await page.getByLabel('Chat history').click();
+    await page.locator('.mentor-row').getByText('Explain Java').waitFor();
+    if(await page.locator('.mentor').evaluate(el=>el.scrollWidth>el.clientWidth)) throw Error('Chat overflow');
+    await page.getByLabel('New chat',{exact:true}).click();
+    await page.getByLabel('Close chat').click();
+    await page.goto(url + '/trainer/dashboard');
+    await page.locator('.workspace').waitFor();
+    if (await page.locator('.mentor-launch').count()) throw Error('Mentor shown to trainer');
+    await page.goto(url + '/student/work/quizzes');
+    await page.locator('.workspace').waitFor();
+    if (await page.locator('.mentor-launch').count()) throw Error('Mentor shown during quiz');
+    console.log('Mentor streaming, code, history, mobile and window controls passed');
     page.setDefaultTimeout(5500);
     for (const width of [375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 540 });

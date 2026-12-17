@@ -13,6 +13,26 @@ AI Powered Institute Readiness and Placement Platform for students, trainers, pl
 | HR | Coordinate recruitment, track applicants and review placement outcomes |
 | Administrator | Manage accounts and courses, configure evaluations and view reports |
 
+## Student AI mentor
+
+Students can open the sparkle button on their dashboard to ask questions. Each chat
+keeps the most recent six exchanges in model context. The history viewer shows the
+latest 100 exchanges per conversation. Delete a conversation to remove its stored
+messages. The Stop button stops receiving output. Already submitted requests may
+still consume provider quota.
+
+Personalization is off by default. Turn on **Use my records** before starting a chat
+to allow Gemini to request summaries of attendance, assignments, quizzes, trainer
+evaluations, resume feedback and placement eligibility. Review applicable data
+sharing rules before enabling real students to use this feature. Voice input depends
+on browser support and may use the browser's speech provider.
+
+The backend uses the existing Gemini configuration and Flyway V5. It limits each
+student to one generation at a time and eight requests per minute per server
+instance. Chat and history pause during active quiz and coding attempts.
+Run MentorTest with the isolated ib_test MySQL configuration. MentorLiveTest
+requires MENTOR_LIVE=true and GEMINI_API_KEY and uses synthetic records.
+
 ## Hosting
 
 For a personal demo, follow the [Render, Vercel and TiDB Cloud guide](HOSTING.md). Review the free storage and code execution limits before using real data.

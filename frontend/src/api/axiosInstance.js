@@ -9,7 +9,7 @@ const axiosInstance = axios.create({
   timeout: 120000,
 });
 
-const hosted = window.location.hostname === 'demooooo-rho.vercel.app' &&
+const hosted = ['ibnextstep.vercel.app', 'demooooo-rho.vercel.app'].includes(window.location.hostname) &&
   axiosInstance.defaults.baseURL === 'https://ibnextstep.onrender.com/api';
 if (hosted && sessionStorage.getItem('ibns_proxy') === 'yes') {
   axiosInstance.defaults.baseURL = '/api';

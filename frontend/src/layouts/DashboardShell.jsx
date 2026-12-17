@@ -1,3 +1,4 @@
+import MentorLauncher from '../components/mentor/MentorLauncher';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { Loading } from '../components/Loading';
 import { NavLink, Link, Outlet, useLocation, Navigate } from 'react-router-dom';
@@ -196,6 +197,7 @@ export default function DashboardShell() {
             )}
           <Suspense fallback={<Loading />}><Outlet /></Suspense>
         </main>
+        {role === 'STUDENT' && !mustChangePassword && <MentorLauncher key={email} />}
       </div>
     </div>
   );
