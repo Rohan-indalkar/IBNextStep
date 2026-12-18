@@ -61,7 +61,7 @@ public class StudentQuizService {
             if (existing.get().getStatus() != AttemptStatus.IN_PROGRESS) {
                 throw new BadRequestException("You have already attempted this quiz — one attempt only");
             }
-            return toStudentView(existing.get());
+            return toStudentView(existing.get(), quiz);
         }
 
         List<Quiz.QuizQuestionEntry> shuffledQuestions = new ArrayList<>(quiz.getQuestions());
@@ -98,7 +98,7 @@ public class StudentQuizService {
                 .build();
 
         attemptRepository.save(attempt);
-        return toStudentView(attempt);
+        return toStudentView(attempt, quiz);
     }
 
     /** "Auto Save Every 15 Seconds" — merges in whatever the frontend sends, doesn't require every answer every time. */
@@ -287,10 +287,14 @@ public class StudentQuizService {
         return result;
     }
 
-    private List<StudentQuestionView> toStudentView(QuizAttempt attempt) {
+    private List<StudentQuestionView> toStudentView(QuizAttempt attempt, Quiz quiz) {
+        Instant deadline = attempt.getStartedAt().plus(Duration.ofMinutes(quiz.getDurationMinutes()));
         return attempt.getAssignedQuestions().stream()
                 .map(a -> StudentQuestionView.builder()
                         .assignmentId(a.getAssignmentId())
+                        .deadline(deadline)
+                        .savedAnswer(attempt.getSavedAnswers() == null ? List.of()
+                            : attempt.getSavedAnswers().getOrDefault(a.getAssignmentId(),List.of()))
                         .questionText(a.getQuestionText())
                         .options(a.getOptions())
                         .type(a.getType())

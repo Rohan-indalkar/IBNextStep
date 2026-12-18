@@ -68,6 +68,38 @@ export function Work({ group, role, only, initial = EMPTY }) {
         !o.path.includes('export') &&
         !o.path.endsWith('/file'),
     ) || choices[0];
+  const dirty = useRef(false);
+  useEffect(() => {
+    function warn(e) {
+      if (dirty.current) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    }
+    function leaving(e) {
+      const a = e.target.closest('a[href]');
+      if (
+        !dirty.current ||
+        !a ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        a.target ||
+        a.pathname === location.pathname
+      )
+        return;
+      if (!confirm('Leave this page and discard your changes?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else dirty.current = false;
+    }
+    window.addEventListener('beforeunload', warn);
+    document.addEventListener('click', leaving, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', leaving, true);
+    };
+  }, []);
   const [op, setOp] = useState(first),
     [args, setArgs] = useState(initial),
     [result, setResult] = useState(),
@@ -84,6 +116,7 @@ export function Work({ group, role, only, initial = EMPTY }) {
       try {
         const res = await execute(action, values);
         if (request.current !== n) return;
+        dirty.current = false;
         setResult(res);
         if (action.method !== 'get') show(res.message || 'Saved successfully');
       } catch (e) {
@@ -106,6 +139,8 @@ export function Work({ group, role, only, initial = EMPTY }) {
   const fields = shape(op),
     data = result?.data;
   function choose(next, record = {}) {
+    if (dirty.current && !confirm('Discard your unsaved changes?')) return;
+    dirty.current = false;
     selected.current = record;
     const values = {};
     for (const p of next.params) if (record[p.name] != null) values[p.name] = record[p.name];
@@ -192,7 +227,9 @@ export function Work({ group, role, only, initial = EMPTY }) {
         {group === 'resumes' && (
           <p>
             AI approval threshold{' '}
-            <strong className="meter">{import.meta.env.VITE_RESUME_THRESHOLD || threshold}/100</strong>{' '}
+            <strong className="meter">
+              {import.meta.env.VITE_RESUME_THRESHOLD || threshold}/100
+            </strong>{' '}
             Open a resume to analyze it, apply an automatic decision or send your own feedback.
           </p>
         )}
@@ -228,18 +265,46 @@ export function Work({ group, role, only, initial = EMPTY }) {
           </div>
         )}
         <form className="stack" key={op.id} onSubmit={submit}>
-          {hasFields && <Fields op={op} field={fields} value={args} change={setArgs} />}
+          {hasFields && (
+            <Fields
+              op={op}
+              field={fields}
+              value={args}
+              change={(next) => {
+                dirty.current = op.method !== 'get';
+                setArgs(next);
+              }}
+            />
+          )}
           {error && (
             <p role="alert" className="error-text">
               {error}
             </p>
           )}
           <div className="row">
-            <button className="primary" aria-busy={busy} disabled={busy}>
+            <button
+              className="primary"
+              data-intent={
+                op.method === 'delete' || /reject|revoke|deactivate/.test(op.path)
+                  ? 'remove'
+                  : /generate|auto-review/.test(op.path)
+                    ? 'ai'
+                    : /approve|submit|complete/.test(op.path)
+                      ? 'save'
+                      : undefined
+              }
+              aria-busy={busy}
+              disabled={busy}
+            >
               {op.method === 'get' && !only ? (hasFields ? 'Show results' : 'Refresh') : label(op)}
             </button>
             {op !== first && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => choose(first)}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => choose(first)}
+              >
                 Back to overview
               </button>
             )}

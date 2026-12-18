@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/session';
+import Highlights, { Count, MentorTip } from '../components/Highlights';
 import api from '../api/axiosInstance';
 import { title } from '../utils/title';
 import { Loading } from '../components/Loading';
@@ -72,7 +73,7 @@ export default function Overview() {
     symbols = [icons.IconPlacement, icons.IconBatch, icons.IconStudents, icons.IconCheck];
   return (
     <div className="stack">
-      <h1>Dashboard</h1>
+      <Highlights role={role} stats={stats} />
       <div className="admin-kpi-grid">
         {keys.map((k, i) => {
           const Icon = symbols[i];
@@ -80,7 +81,9 @@ export default function Overview() {
             <article key={k} className="panel kpi">
               <Icon width="22" />
               <p>{title(k.replace('Count', ''))}</p>
-              <strong>{stats[k] ?? '—'}</strong>
+              <strong>
+                <Count value={stats[k] ?? '\u2014'} />
+              </strong>
             </article>
           );
         })}
@@ -98,6 +101,7 @@ export default function Overview() {
         </section>
         <section className="panel stack">
           <h2>Quick actions</h2>
+          {role === 'STUDENT' && <MentorTip />}
           {links.map((l) => (
             <Link key={l} className="shortcut" to={base + l}>
               {title(l)} <span>→</span>
@@ -112,7 +116,13 @@ export default function Overview() {
             Open inbox →
           </Link>
         </div>
-        {notes === undefined ? <Loading /> : notes ? <Records data={notes} /> : <p>Inbox unavailable</p>}
+        {notes === undefined ? (
+          <Loading />
+        ) : notes ? (
+          <Records data={notes} />
+        ) : (
+          <p>Inbox unavailable</p>
+        )}
       </section>
       <details className="panel">
         <summary>All dashboard metrics</summary>

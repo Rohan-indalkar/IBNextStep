@@ -13,13 +13,17 @@
     "axios": "^1.19.0",
     "framer-motion": "^13.0.0",
     "highlight.js": "^11.13.0",
+    "katex": "^0.19.1",
     "lucide-react": "^1.94.0",
+    "monaco-editor": "^0.52.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.2",
     "recharts": "^3.10.1",
-    "remark-gfm": "^4.0.1"
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

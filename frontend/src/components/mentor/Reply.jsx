@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import Markdown from 'react-markdown';
+import math from 'remark-math';
+import katex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 import gfm from 'remark-gfm';
 import hljs from 'highlight.js/lib/core';
 import java from 'highlight.js/lib/languages/java';
@@ -61,7 +64,12 @@ const components = {
 export default function Reply({ text }) {
   return (
     <div className="mentor-reply">
-      <Markdown skipHtml remarkPlugins={[gfm]} components={components}>
+      <Markdown
+        skipHtml
+        remarkPlugins={[gfm, math]}
+        rehypePlugins={[[katex, { trust: false, strict: false, maxExpand: 400, maxSize: 12 }]]}
+        components={components}
+      >
         {text}
       </Markdown>
     </div>

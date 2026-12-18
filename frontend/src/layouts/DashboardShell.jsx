@@ -1,3 +1,4 @@
+import { WorkspaceSearch, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { Loading } from '../components/Loading';
@@ -25,26 +26,6 @@ const labels = {
   users: 'Account tools',
   notifications: 'Inbox',
   'student-evaluations': 'Evaluations',
-};
-const symbols = {
-  dashboard: 'Dashboard',
-  students: 'Students',
-  trainers: 'Trainer',
-  placements: 'Placement',
-  notifications: 'Notification',
-  resume: 'Reports',
-  resumes: 'Reports',
-  courses: 'Course',
-  batches: 'Batch',
-  departments: 'Department',
-  assignments: 'Rubric',
-  attendance: 'Audit',
-  companies: 'Department',
-  readiness: 'Placement',
-  users: 'Profile',
-  reports: 'Reports',
-  'placement-analytics': 'Placement',
-  'audit-logs': 'Audit',
 };
 export default function DashboardShell() {
   const { role, email, logout, mustChangePassword } = useAuth(),
@@ -97,12 +78,31 @@ export default function DashboardShell() {
   if (mustChangePassword && pathname !== base + '/settings')
     return <Navigate to={base + '/settings'} replace />;
   const current = pathname.split('/').at(-1);
+  const entries = ('dashboard ' + menus[role] + ' profile settings work/notifications')
+    .split(' ')
+    .map((item) => {
+      const key = item.split('/').at(-1);
+      return {
+        key,
+        path: base + '/' + item,
+        label: item === 'notifications' ? 'Announcements' : labels[key] || title(key),
+      };
+    });
+  const page = entries.find((e) => pathname === e.path || pathname.startsWith(e.path + '/'));
+  const swipe = {
+    onTouchStart: (e) => {
+      e.currentTarget.dataset.touch = e.touches[0].clientX;
+    },
+    onTouchEnd: (e) => {
+      if (Number(e.currentTarget.dataset.touch) - e.changedTouches[0].clientX > 80) toggle(false);
+    },
+  };
   return (
     <div className={'workspace ' + (open ? 'expanded ' : '') + (collapsed ? 'collapsed' : '')}>
       {open && (
         <button className="backdrop" aria-label="Close navigation" onClick={() => toggle(false)} />
       )}
-      <aside id="navigation">
+      <aside id="navigation" {...swipe}>
         <button
           className="railArrow"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -122,7 +122,6 @@ export default function DashboardShell() {
         <nav>
           {('dashboard ' + menus[role]).split(' ').map((item) => {
             const key = item.split('/').at(-1),
-              Icon = icons['Icon' + (symbols[key] || 'Rubric')],
               name = item === 'notifications' ? 'Announcements' : labels[key] || title(key);
             return (
               <NavLink
@@ -132,7 +131,7 @@ export default function DashboardShell() {
                 aria-label={name}
                 onClick={() => toggle(false)}
               >
-                <Icon width="21" />
+                <NavIcon name={key} />
                 <span>{name}</span>
               </NavLink>
             );
@@ -155,7 +154,12 @@ export default function DashboardShell() {
           >
             <icons.IconMenu width="24" />
           </button>
-          <strong>{title(role.toLowerCase())} workspace</strong>
+          <strong className="trailLabel">
+            <Link to={base + '/dashboard'}>{role === 'HR' ? 'HR' : title(role.toLowerCase())}</Link>
+            <span> / </span>
+            {page?.label || 'Workspace'}
+          </strong>
+          {!mustChangePassword && <WorkspaceSearch entries={entries} />}
           <ThemeButton />
           <Link className="icon" aria-label="Inbox" to={base + '/work/notifications'}>
             <icons.IconNotification width="22" />
@@ -175,6 +179,19 @@ export default function DashboardShell() {
           </details>
         </header>
         <main>
+          {current === 'dashboard' && (
+            <div className="dayLine">
+              <span className="dayDot" />
+              {profile?.firstName ? 'Welcome, ' + profile.firstName : 'Your workspace'}
+              <span>
+                {new Intl.DateTimeFormat('en', {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                }).format(new Date())}
+              </span>
+            </div>
+          )}
           {mustChangePassword && <p className="notice">Choose a new password before continuing.</p>}
           {role === 'ADMIN' &&
             !pathname.includes('/work/') &&
@@ -195,8 +212,11 @@ export default function DashboardShell() {
                 All actions →
               </Link>
             )}
-          <Suspense fallback={<Loading />}><Outlet /></Suspense>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
         </main>
+        {!mustChangePassword && !open && <Dock entries={entries} role={role} />}
         {role === 'STUDENT' && !mustChangePassword && <MentorLauncher key={email} />}
       </div>
     </div>

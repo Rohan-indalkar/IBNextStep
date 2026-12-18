@@ -1,8 +1,10 @@
-﻿import { useState, useEffect } from 'react';
+import SolutionEditor from '../components/SolutionEditor';
+import { useState, useEffect } from 'react';
 import api from '../api/axiosInstance';
 import Records from '../components/Records';
 
 export default function CodingAttempt({ session, assessment }) {
+  const [width, resize] = useState(38);
   const root = '/student/assessments/' + encodeURIComponent(session.assessmentId);
   const [index, move] = useState(session.currentQuestionIndex || 0),
     [q, setQ] = useState(null),
@@ -74,65 +76,79 @@ export default function CodingAttempt({ session, assessment }) {
       </h2>
       {error && <p className="error-text">{error}</p>}
       {q ? (
-        <>
-          <h2>{q.title}</h2>
-          <p className="wrap">{q.problemStatement}</p>
-          <details>
-            <summary>Input, output and examples</summary>
-            <Records data={q} />
-          </details>
-          <label>
-            Language
-            <select value={draft.language || ''} onChange={(e) => patch({ language: e.target.value })}>
-              {languages.map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Solution
-            <textarea
-              className="code"
-              rows={14}
-              spellCheck={false}
-              value={draft.code}
-              onChange={(e) => patch({ code: e.target.value })}
-            />
-          </label>
-          <div className="row">
-            {['draft', 'run', 'submit'].map((a, i) => (
-              <button
-                key={a}
-                disabled={busy || !draft.code.trim()}
-                className={i === 1 ? 'primary' : 'secondary'}
-                onClick={() => act(a)}
+        <div className="codeLab" style={{ '--problem': width + '%' }}>
+          <div className="stack problemPane">
+            <h2>{q.title}</h2>
+            <p className="wrap">{q.problemStatement}</p>
+            <details>
+              <summary>Input, output and examples</summary>
+              <Records data={q} />
+            </details>
+            <label className="paneWidth">
+              Problem width
+              <input
+                aria-label="Problem width"
+                type="range"
+                min="28"
+                max="55"
+                value={width}
+                onChange={(e) => resize(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="stack editorPane">
+            <label>
+              Language
+              <select
+                value={draft.language || ''}
+                onChange={(e) => patch({ language: e.target.value })}
               >
-                {['Save draft', 'Run code', 'Submit solution'][i]}
+                {languages.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <SolutionEditor key={id} draft={draft} patch={patch} />
+            <div className="row">
+              {['draft', 'run', 'submit'].map((a, i) => (
+                <button
+                  key={a}
+                  disabled={busy || !draft.code.trim()}
+                  className={i === 1 ? 'primary' : 'secondary'}
+                  onClick={() => act(a)}
+                >
+                  {['Save draft', 'Run code', 'Submit solution'][i]}
+                </button>
+              ))}
+            </div>
+            {busy && <p role="status">Processing…</p>}
+            {result && (
+              <section className="runOutput">
+                <h3>Execution results</h3>
+                <Records data={result} />
+              </section>
+            )}
+            <div className="row">
+              <button
+                className="secondary"
+                disabled={busy || index === 0}
+                onClick={() => act('navigate', index - 1)}
+              >
+                Previous
               </button>
-            ))}
+              <button
+                className="secondary"
+                disabled={busy || index + 1 >= questions.length}
+                onClick={() => act('navigate', index + 1)}
+              >
+                Next
+              </button>
+              <button className="primary" disabled={busy} onClick={() => act('complete')}>
+                Finish assessment
+              </button>
+            </div>
           </div>
-          {busy && <p role="status">Processing…</p>}
-          {result && <Records data={result} />}
-          <div className="row">
-            <button
-              className="secondary"
-              disabled={busy || index === 0}
-              onClick={() => act('navigate', index - 1)}
-            >
-              Previous
-            </button>
-            <button
-              className="secondary"
-              disabled={busy || index + 1 >= questions.length}
-              onClick={() => act('navigate', index + 1)}
-            >
-              Next
-            </button>
-            <button className="primary" disabled={busy} onClick={() => act('complete')}>
-              Finish assessment
-            </button>
-          </div>
-        </>
+        </div>
       ) : (
         !error && <p>Loading question…</p>
       )}

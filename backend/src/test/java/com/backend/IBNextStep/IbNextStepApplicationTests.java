@@ -285,6 +285,16 @@ class IbNextStepApplicationTests {
         var assigned = studentQuizzes.start(email,quiz.getId(),"127.0.0.1","test");
         em.flush();
         em.clear();
+        var first = assigned.get(0);
+        assertThat(first.getDeadline()).isAfter(Instant.now());
+        var draft = new com.infobeans.ibnextstep.quiz.dto.AutoSaveRequest();
+        draft.setAnswers(java.util.Map.of(first.getAssignmentId(),List.of("3")));
+        studentQuizzes.autoSave(email,quiz.getId(),draft);
+        em.flush();
+        em.clear();
+        var resumed = studentQuizzes.start(email,quiz.getId(),"127.0.0.1","test").get(0);
+        assertThat(resumed.getDeadline().toEpochMilli()).isCloseTo(first.getDeadline().toEpochMilli(),within(1L));
+        assertThat(resumed.getSavedAnswer()).containsExactly("3");
         var submission = new com.infobeans.ibnextstep.quiz.dto.SubmitQuizRequest();
         submission.setAnswers(java.util.Map.of(assigned.get(0).getAssignmentId(),List.of("4")));
         assertThat(studentQuizzes.submit(email,quiz.getId(),submission).getPercentage()).isEqualTo(100);

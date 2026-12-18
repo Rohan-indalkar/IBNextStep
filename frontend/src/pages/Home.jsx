@@ -5,6 +5,59 @@ import Logo from '../components/Logo';
 import { IconCourse, IconPlacement, IconRubric } from '../components/admin/icons';
 import '../styles/home.css';
 
+const tours = {
+  Student: [
+    'Plan your next interview',
+    'Check your readiness, review feedback and prepare for open roles.',
+    ['Practice quizzes', 'AI resume review', 'Track applications'],
+  ],
+  Trainer: [
+    'Guide your next batch',
+    'Follow attendance, review submissions and prepare mock interviews.',
+    ['Attendance', 'Assignments', 'Student evaluations'],
+  ],
+  HR: [
+    'Follow each application',
+    'Coordinate open roles, interviews and selection decisions.',
+    ['Companies', 'Placement drives', 'Applications'],
+  ],
+  Admin: [
+    'See the whole institute',
+    'Organize departments and training, then review placement trends.',
+    ['Manage accounts', 'Manage batches', 'Placement analytics'],
+  ],
+};
+function Tour() {
+  const [role, select] = useState('Student');
+  const [heading, summary, tasks] = tours[role];
+  return (
+    <section className="tour" aria-label="Explore workspaces">
+      <div>
+        <span className="overline">Explore the platform</span>
+        <h2>Find your workspace</h2>
+        <div className="tourTabs">
+          {Object.keys(tours).map((key) => (
+            <button key={key} aria-pressed={role === key} onClick={() => select(key)}>
+              {key}
+            </button>
+          ))}
+        </div>
+        <h3>{heading}</h3>
+        <p>{summary}</p>
+      </div>
+      <div className="tourPreview" key={role}>
+        <strong>{role} workspace</strong>
+        {tasks.map((task, i) => (
+          <Link key={task} to="/login">
+            <span>0{i + 1}</span>
+            {task}
+            <Arrow />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 const stages = [
   {
     icon: IconCourse,
@@ -58,8 +111,14 @@ function Flight({ active, choose }) {
   function move(e) {
     if (e.pointerType !== 'mouse') return;
     const rect = stage.current.getBoundingClientRect();
-    stage.current.style.setProperty('--dx', ((e.clientX - rect.left) / rect.width - 0.5) * 24 + 'px');
-    stage.current.style.setProperty('--dy', ((e.clientY - rect.top) / rect.height - 0.5) * 22 + 'px');
+    stage.current.style.setProperty(
+      '--dx',
+      ((e.clientX - rect.left) / rect.width - 0.5) * 24 + 'px',
+    );
+    stage.current.style.setProperty(
+      '--dy',
+      ((e.clientY - rect.top) / rect.height - 0.5) * 22 + 'px',
+    );
   }
   return (
     <div
@@ -129,7 +188,12 @@ function Flight({ active, choose }) {
             <path d="M359 342L374 259 430 280Z" fill="#991631" />
             <path d="M374 259L581 65 500 328Z" fill="url(#fold)" />
             <path d="M176 198L581 65 328 238Z" fill="url(#wing)" />
-            <path d="M176 198L581 65 374 259 500 328" stroke="#ffb0aa" strokeWidth="1.6" fill="none" />
+            <path
+              d="M176 198L581 65 374 259 500 328"
+              stroke="#ffb0aa"
+              strokeWidth="1.6"
+              fill="none"
+            />
             <path d="M328 238L581 65" stroke="#ffcbc5" strokeWidth="2" />
           </g>
         </g>
@@ -149,7 +213,9 @@ function Flight({ active, choose }) {
   );
 }
 export default function Home() {
-  useEffect(() => { waitForServer().catch(() => {}); }, []);
+  useEffect(() => {
+    waitForServer().catch(() => {});
+  }, []);
   const [active, set] = useState(-1),
     [paused, pause] = useState(false);
   const details = useRef();
@@ -271,7 +337,13 @@ export default function Home() {
             </div>
           )}
         </section>
+        <Tour />
       </main>
+      <footer className="studioFooter">
+        <Logo />
+        <Link to="/verify">Verify certificate</Link>
+        <Link to="/login">Sign in</Link>
+      </footer>
     </div>
   );
 }

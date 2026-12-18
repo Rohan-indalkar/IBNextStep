@@ -1,3 +1,4 @@
+import Highlights, { Count } from '../../components/Highlights';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../components/admin/PageHeader';
@@ -33,7 +34,9 @@ function Kpi({ icon: Icon, label, value }) {
     <div className="admin-kpi-card">
       <div>
         <div className="admin-kpi-label">{label}</div>
-        <div className="admin-kpi-value">{value ?? 0}</div>
+        <div className="admin-kpi-value">
+          <Count value={value ?? 0} />
+        </div>
       </div>
       <div className="admin-kpi-icon">
         <Icon width={20} height={20} />
@@ -90,7 +93,10 @@ export default function AdminDashboard() {
     : [];
 
   const departmentSplit = placement
-    ? Object.entries(placement.departmentWisePlacement || {}).map(([name, value]) => ({ name, value }))
+    ? Object.entries(placement.departmentWisePlacement || {}).map(([name, value]) => ({
+        name,
+        value,
+      }))
     : [];
 
   return (
@@ -111,6 +117,7 @@ export default function AdminDashboard() {
         }
       />
 
+      {stats && <Highlights role="ADMIN" stats={stats} />}
       {statsLoading ? (
         <KpiSkeleton count={6} />
       ) : statsError ? (

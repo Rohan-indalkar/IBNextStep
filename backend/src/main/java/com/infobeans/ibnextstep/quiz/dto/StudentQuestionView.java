@@ -18,4 +18,6 @@ public class StudentQuestionView {
     private QuestionType type;
     private int marks;
     private int order;
+    private java.time.Instant deadline;
+    private List<String> savedAnswer;
 }
