@@ -318,10 +318,12 @@ server.listen(0, '127.0.0.1', async () => {
     console.log('Student search, batch switching, sidebar, dark mode and profile passed');
     await page.goto(url + '/student/work/quizzes');
     await page.getByText('Start quiz').click();
-    const violation=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/student/quizzes/test/violation'));
-    await page.evaluate(()=>document.dispatchEvent(new Event('paste',{cancelable:true})));
-    if((await violation).postDataJSON().type!=='PASTE_ATTEMPT')throw Error('Quiz event missing');
     await page.getByText('Three', { exact: true }).click();
+    const [violation] = await Promise.all([
+      page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/student/quizzes/test/violation'), { timeout: 15000 }),
+      page.evaluate(() => document.dispatchEvent(new Event('paste', { cancelable: true }))),
+    ]);
+    if (violation.postDataJSON().type !== 'PASTE_ATTEMPT') throw Error('Quiz event missing');
     await page.getByText('Four', { exact: true }).click();
     await page.getByText('Five', { exact: true }).click();
     for (const width of [375, 768, 1024, 1440]) {
