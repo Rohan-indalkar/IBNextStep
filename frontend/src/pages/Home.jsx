@@ -238,7 +238,7 @@ export default function Home() {
       <header className="welcomeBar">
         <Logo />
         <nav>
-          <Link to="/verify">
+          <Link to="/verify" aria-label="Verify certificate" title="Verify certificate">
             <IconRubric width="19" />
             Verify certificate
           </Link>

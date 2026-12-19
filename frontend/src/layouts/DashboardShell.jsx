@@ -1,5 +1,6 @@
+import api from '../api/axiosInstance';
 import InstallApp from '../components/InstallApp';
-import { WorkspaceSearch, Dock, NavIcon } from '../components/WorkspaceTools';
+import { WorkspaceSearch, MobileActions, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { Loading } from '../components/Loading';
@@ -33,6 +34,27 @@ export default function DashboardShell() {
     base = '/' + role.toLowerCase(),
     { pathname } = useLocation();
   const [{ collapsed }, setPrefs] = useAppearance();
+  const [online, setOnline] = useState(navigator.onLine);
+  const [unread, setUnread] = useState(false);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  const inbox = pathname.endsWith('/notifications');
+  useEffect(() => {
+    if (mustChangePassword || !online || inbox) return;
+    const controller = new AbortController();
+    api
+      .get('/notifications/me?size=20', { signal: controller.signal })
+      .then(({ data }) => setUnread(data.data?.content?.some((n) => n.read === false) || false))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [mustChangePassword, online, inbox, email]);
   const [profile, setProfile] = useState(null);
   useEffect(() => {
     let live = true,
@@ -165,6 +187,9 @@ export default function DashboardShell() {
           <ThemeButton />
           <Link className="icon" aria-label="Inbox" to={base + '/work/notifications'}>
             <icons.IconNotification width="22" />
+            {unread && !inbox && (
+              <span className="inboxDot" role="img" aria-label="Unread notifications" />
+            )}
           </Link>
           <details ref={menu}>
             <summary aria-label="Account menu">
@@ -181,18 +206,26 @@ export default function DashboardShell() {
           </details>
         </header>
         <main>
+          {!online && (
+            <p role="status" className="notice">
+              Offline. Reconnect before saving your work.
+            </p>
+          )}
           {current === 'dashboard' && (
-            <div className="dayLine">
-              <span className="dayDot" />
-              {profile?.firstName ? 'Welcome, ' + profile.firstName : 'Your workspace'}
-              <span>
-                {new Intl.DateTimeFormat('en', {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                }).format(new Date())}
-              </span>
-            </div>
+            <>
+              <div className="dayLine">
+                <span className="dayDot" />
+                {profile?.firstName ? 'Welcome, ' + profile.firstName : 'Your workspace'}
+                <span>
+                  {new Intl.DateTimeFormat('en', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                  }).format(new Date())}
+                </span>
+              </div>
+              <MobileActions role={role} entries={entries} />
+            </>
           )}
           {mustChangePassword && <p className="notice">Choose a new password before continuing.</p>}
           {role === 'ADMIN' &&

@@ -3,14 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/app-180.png" />
     <meta name="theme-color" content="#cb3244" />
     <title>IBNextStep | Institute readiness &amp; placements</title>
   </head>
   <body>
-    <div id="root"></div>
+    <style>
+      #root>.launchMark{display:none}
+      @media(display-mode:standalone){
+        #root>.launchMark{display:grid;min-height:100dvh;place-content:center;justify-items:center;gap:14px;background:#fff8f8;color:#16223a;font:700 22px system-ui}
+        .launchMark img{border-radius:22px;box-shadow:0 12px 28px #cb32442a}
+      }
+      @media(prefers-reduced-motion:no-preference){.launchMark img{animation:rise .45s ease-out}@keyframes rise{from{opacity:.35;transform:translateY(12px)}}}
+    </style>
+    <div id="root"><div class="launchMark" role="status"><img width="88" height="88" src="/app-192.png" alt="">IBNextStep</div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

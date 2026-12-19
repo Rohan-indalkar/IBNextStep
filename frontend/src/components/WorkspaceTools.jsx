@@ -150,12 +150,42 @@ export function WorkspaceSearch({ entries }) {
   );
 }
 
+export function MobileActions({ role, entries }) {
+  const actions = {
+    ADMIN: ['students', 'trainers', 'courses', 'reports'],
+    TRAINER: ['attendance', 'quizzes', 'assessments', 'student-evaluations'],
+    STUDENT: ['quizzes', 'study-materials', 'results', 'readiness'],
+    HR: ['applications', 'companies', 'placements', 'readiness'],
+  };
+  return (
+    <nav className="phoneActions" aria-label="Dashboard shortcuts">
+      {actions[role].map((key) => {
+        const item = entries.find((entry) => entry.key === key);
+        return (
+          <NavLink key={key} to={item.path}>
+            <NavIcon name={key} />
+            {{
+              'study-materials': 'Learn',
+              'student-evaluations': 'Review',
+              assessments: 'Coding',
+              readiness: 'Progress',
+              applications: 'Applicants',
+              attendance: 'Roll call',
+              placements: 'Drives',
+            }[key] || item.label}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function Dock({ entries, role }) {
   const links = {
-    ADMIN: ['students', 'batches'],
-    STUDENT: ['assignments', 'placements'],
-    TRAINER: ['batches', 'attendance'],
-    HR: ['applications', 'placements'],
+    ADMIN: ['students', 'batches', 'placement-analytics'],
+    STUDENT: ['assignments', 'assessments', 'placements'],
+    TRAINER: ['batches', 'attendance', 'assignments'],
+    HR: ['applications', 'companies', 'placements'],
   };
   return (
     <nav className="bottomDock" aria-label="Quick navigation">
@@ -165,7 +195,18 @@ export function Dock({ entries, role }) {
           item && (
             <NavLink key={key} to={item.path}>
               <NavIcon name={key} />
-              {key === 'dashboard' ? 'Home' : item.label}
+              <span>
+                {{
+                  dashboard: 'Home',
+                  assignments: 'Tasks',
+                  assessments: 'Tests',
+                  placements: 'Jobs',
+                  'placement-analytics': 'Trends',
+                  applications: 'Applicants',
+                  companies: 'Firms',
+                  attendance: 'Roll call',
+                }[key] || item.label}
+              </span>
             </NavLink>
           )
         );

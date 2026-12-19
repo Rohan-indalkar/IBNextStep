@@ -146,10 +146,30 @@ server.listen(0, '127.0.0.1', async () => {
     ]) {
       await page.goto(url + '/' + route);
       await page.waitForTimeout(380);
-      for (const width of [375, 768, 1024, 1440]) {
+      for (const width of [320, 375, 430, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 850 });
         // Wait for the 200ms sidebar transition before measuring overflow.
         await page.waitForTimeout(300);
+        if (width < 768) {
+          if (route === '' && !(await page.locator('.install-home svg').isVisible()))
+            throw Error('Missing mobile install icon');
+          if (route === 'login') {
+            const field = await page.locator('#password').boundingBox();
+            const toggle = await page.getByLabel('Show password').boundingBox();
+            if (Math.abs(field.y + field.height / 2 - toggle.y - toggle.height / 2) > 4)
+              throw Error('Password toggle outside field');
+          }
+          if (route.endsWith('/dashboard') &&
+            (await page.locator('.bottomDock a:visible').count() !== 5 ||
+             await page.locator('.phoneActions a:visible').count() !== 4))
+            throw Error('Missing dashboard shortcuts on ' + route);
+          if (route === 'admin/batches' && width === 375) {
+            const toggle = page.locator('.recordToggle button').first();
+            await toggle.click();
+            if (!(await page.locator('.recordExtra').first().isVisible())) throw Error('Hidden batch details');
+            await toggle.click();
+          }
+        }
         const result = await page.evaluate(() => ({
           width: document.documentElement.scrollWidth,
           chars: document.body.innerText.length,

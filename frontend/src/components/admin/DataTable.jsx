@@ -16,6 +16,7 @@ export default function DataTable({
   emptyAction,
   pagination,
 }) {
+  const [expanded, expand] = useState(null);
   const [sort, setSort] = useState(null);
   const sorted = sort
     ? [...rows].sort(
@@ -78,12 +79,37 @@ export default function DataTable({
             </thead>
             <tbody>
               {sorted.map((row) => (
-                <tr key={getRowKey(row)}>
-                  {columns.map((c) => (
-                    <td key={c.key} data-label={c.header}>
+                <tr
+                  key={getRowKey(row)}
+                  className={expanded === getRowKey(row) ? 'recordOpen' : 'recordClosed'}
+                >
+                  {columns.map((c, index) => (
+                    <td
+                      key={c.key}
+                      data-label={c.header}
+                      className={
+                        columns.length > 4 &&
+                        index >= 2 &&
+                        index < columns.length - 1 &&
+                        !/action/i.test(c.key)
+                          ? 'recordExtra'
+                          : undefined
+                      }
+                    >
                       {c.render ? c.render(row) : row[c.key]}
                     </td>
                   ))}
+                  {columns.length > 4 && (
+                    <td className="recordToggle">
+                      <button
+                        type="button"
+                        aria-expanded={expanded === getRowKey(row)}
+                        onClick={() => expand(expanded === getRowKey(row) ? null : getRowKey(row))}
+                      >
+                        {expanded === getRowKey(row) ? 'Fewer details' : 'More details'}
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
