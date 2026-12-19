@@ -146,6 +146,7 @@ export default function SecureAttempt({ assessment, onDone }) {
     let badSince = 0,
       reported = false,
       frames = 0,
+      lastFrameAt = 0,
       previousTime = -1,
       lastCenter = null,
       lastChime = -Infinity;
@@ -167,6 +168,13 @@ export default function SecureAttempt({ assessment, onDone }) {
       const v = video.current,
         track = stream.current?.getVideoTracks()[0];
       if (!v || !detector.current) return;
+      if (
+        track?.readyState === 'live' &&
+        !track.muted &&
+        v.currentTime === previousTime &&
+        Date.now() - lastFrameAt < 1800
+      )
+        return;
       let issue = 'CAMERA_OFF',
         hint = '';
       if (
@@ -176,6 +184,7 @@ export default function SecureAttempt({ assessment, onDone }) {
         v.currentTime !== previousTime
       ) {
         previousTime = v.currentTime;
+        lastFrameAt = Date.now();
         try {
           const faces = detector.current.detectForVideo(v, performance.now()).detections;
           const n = faces.length;
@@ -194,7 +203,14 @@ export default function SecureAttempt({ assessment, onDone }) {
               hint = 'Large movement detected. Keep your face centred.';
             lastCenter = { x, y };
           } else lastCenter = null;
-          issue = n === 1 ? '' : n ? 'MULTIPLE_FACES' : 'FACE_MISSING';
+          issue =
+            n === 1
+              ? hint.startsWith('Face unclear')
+                ? 'FACE_MISSING'
+                : ''
+              : n
+                ? 'MULTIPLE_FACES'
+                : 'FACE_MISSING';
         } catch {
           issue = 'CAMERA_OFF';
         }
@@ -211,7 +227,7 @@ export default function SecureAttempt({ assessment, onDone }) {
       frames = 0;
       if (!badSince) badSince = Date.now();
       if (active && Date.now() - badSince > 1200) chime();
-      setCamera(descriptions[issue]);
+      setCamera(hint || descriptions[issue]);
       if (!active || issue === 'CAMERA_OFF' || Date.now() - badSince >= 4000) setReady(false);
       if (active && !reported && Date.now() - badSince >= 6000) {
         report(issue);

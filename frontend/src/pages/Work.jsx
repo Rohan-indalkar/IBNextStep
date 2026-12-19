@@ -1,5 +1,6 @@
 import { Loading } from '../components/Loading';
 import { threshold } from '../api/catalog.json';
+import { lazy, Suspense } from 'react';
 import BatchReview from './trainer/BatchReview';
 import { useState, useEffect, useRef, useContext, useCallback } from 'react';
 import { Navigate, useParams, Link, useLocation } from 'react-router-dom';
@@ -134,6 +135,14 @@ export function Work({ group, role, only, initial = EMPTY }) {
     )
       run(first, initial);
   }, [first, initial, run]);
+  useEffect(() => {
+    if (group !== 'notifications') return;
+    const update = () => {
+      if (op?.method === 'get' && !dirty.current) run(op, initial);
+    };
+    window.addEventListener('inbox-updated', update);
+    return () => window.removeEventListener('inbox-updated', update);
+  }, [op, group, initial, run]);
   if (!op) return <Navigate to="/access-denied" replace />;
   const fields = shape(op),
     data = result?.data;
@@ -361,6 +370,7 @@ export function PublicTool({ health = false }) {
   );
 }
 import Learning from './Learning';
+const Pipeline = lazy(() => import('./Pipeline'));
 export default function Module() {
   const { role } = useAuth(),
     { group } = useParams(),
@@ -377,6 +387,18 @@ export default function Module() {
             <Work role={role} group={group} only="/student/attendance/records" />
           </details>
         )}
+      </div>
+    );
+  if (role === 'HR' && group === 'applications')
+    return (
+      <div className="stack">
+        <Suspense fallback={<p className="softLoading">Loading pipeline...</p>}>
+          <Pipeline />
+        </Suspense>
+        <details className="panel">
+          <summary>All application actions and filters</summary>
+          <Work role={role} group={group} />
+        </details>
       </div>
     );
   if (group === 'assessments' && ['TRAINER', 'STUDENT'].includes(role))

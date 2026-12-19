@@ -23,6 +23,7 @@ server.listen(0, '127.0.0.1', async () => {
     let n = 0;
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     page.on('pageerror', (e) => ((process.exitCode = 1), console.log('ERROR', page.url(), e.message)));
+    await page.routeWebSocket('**/ws/live',ws=>ws.close());
     await page.route('**/*', (r) => {
       const u = new URL(r.request().url());
       if (u.origin === url && !u.pathname.startsWith('/api/')) return r.continue();
@@ -310,6 +311,9 @@ server.listen(0, '127.0.0.1', async () => {
     console.log('Student search, batch switching, sidebar, dark mode and profile passed');
     await page.goto(url + '/student/work/quizzes');
     await page.getByText('Start quiz').click();
+    const violation=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/student/quizzes/test/violation'));
+    await page.evaluate(()=>document.dispatchEvent(new Event('paste',{cancelable:true})));
+    if((await violation).postDataJSON().type!=='PASTE_ATTEMPT')throw Error('Quiz event missing');
     await page.getByText('Three', { exact: true }).click();
     await page.getByText('Four', { exact: true }).click();
     await page.getByText('Five', { exact: true }).click();

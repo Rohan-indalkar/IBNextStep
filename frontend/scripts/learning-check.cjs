@@ -14,6 +14,32 @@ module.exports = async (page, url) => {
         lateCount: 0,
         absentCount: 0,
       },
+      'student/results/progress': {
+        attendancePercentage: 80,
+        avgQuizPercentage: 90,
+        avgCodingPercentage: 70,
+      },
+      'student/assignments': [
+        {
+          title: 'Review streams',
+          assignmentId: 'a',
+          dueDate: new Date(Date.now() + 86400000).toISOString(),
+        },
+      ],
+      'student/assessments': [],
+      'hr/applications': {
+        totalPages: 1,
+        content: [
+          {
+            id: 'a',
+            studentName: 'Test candidate',
+            status: 'APPLIED',
+            placementTitle: 'Java',
+            companyName: 'Workshop',
+          },
+        ],
+      },
+      'hr/applications/a/coverage': { matched: ['Java'], requirements: ['Java', 'SQL'] },
       'student/results': [
         {
           quizId: 'q',
@@ -63,6 +89,17 @@ module.exports = async (page, url) => {
         route + ' overflow',
       );
     }
+    await page.goto(url + '/student/dashboard');
+    await page.getByText('Review streams', { exact: false }).first().waitFor();
+    await page.getByText('80 / 100', { exact: true }).first().waitFor();
+    await page.goto(url + '/hr/work/applications');
+    await page.getByRole('button', { name: 'Compare', exact: true }).first().click();
+    await page.getByText('Check resume keywords').first().click();
+    await page.getByText(/1 of 2 job keywords/).waitFor();
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      'pipeline overflow',
+    );
     await page.goto(url + '/trainer/dashboard');
     await page.locator('a.metricBar').first().click();
     await page.locator('.registerRow').first().waitFor();

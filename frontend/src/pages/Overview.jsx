@@ -5,6 +5,7 @@ import Highlights, { Count, MentorTip } from '../components/Highlights';
 import api from '../api/axiosInstance';
 import { title } from '../utils/title';
 import { Loading } from '../components/Loading';
+import { StudentDesk } from '../components/ProgressDesk';
 import MetricGraphs from '../components/MetricGraphs';
 import Records from '../components/Records';
 import * as icons from '../components/admin/icons';
@@ -89,6 +90,12 @@ export default function Overview() {
           );
         })}
       </div>
+      {role === 'STUDENT' && <StudentDesk />}
+      {role === 'HR' && (
+        <Link className="secondary" to="/hr/work/applications">
+          Open recruitment pipeline and interview calendar
+        </Link>
+      )}
       <MetricGraphs role={role} stats={stats} batches={batches} />
       <div className="split">
         <section className="panel stack">

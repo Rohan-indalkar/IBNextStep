@@ -379,6 +379,18 @@ export default function Assessments({ trainer }) {
     });
     go('results');
   }
+  function moveQuestion(from, to) {
+    if (from === to || from < 0 || to < 0 || to >= questions.length) return;
+    run('Saving question order', async () => {
+      const next = [...questions];
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      await api.put(
+        path + '/question-order',
+        next.map((q) => q.id),
+      );
+      setQuestions(next);
+    });
+  }
   async function saveQuestions(payload) {
     const url = path + '/questions';
     if (screen === 'ai') await api.post(url + '/ai', payload);
@@ -613,7 +625,24 @@ export default function Assessments({ trainer }) {
                 </div>
               )}
               {questions.map((q, i) => (
-                <article className="examCase stack" key={q.id}>
+                <article
+                  className="examCase stack"
+                  key={q.id}
+                  draggable={draft}
+                  onDragStart={(e) => e.dataTransfer.setData('application/x-question', q.id)}
+                  onDragOver={(e) => draft && e.preventDefault()}
+                  onDrop={(e) => {
+                    if (draft) {
+                      e.preventDefault();
+                      moveQuestion(
+                        questions.findIndex(
+                          (row) => row.id === e.dataTransfer.getData('application/x-question'),
+                        ),
+                        i,
+                      );
+                    }
+                  }}
+                >
                   <strong>
                     {i + 1}. {q.title}
                   </strong>
@@ -634,6 +663,42 @@ export default function Assessments({ trainer }) {
                           onClick={() => run('Loading question', () => detail(q, true))}
                         >
                           Edit question
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={!i}
+                          onClick={() => moveQuestion(i, i - 1)}
+                        >
+                          Move up
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={i === questions.length - 1}
+                          onClick={() => moveQuestion(i, i + 1)}
+                        >
+                          Move down
+                        </button>
+                        <button
+                          className="secondary"
+                          onClick={() =>
+                            run('Generating replacement', async () => {
+                              if (
+                                !confirm(
+                                  'Replace this draft question and its test cases with an AI-generated question?',
+                                )
+                              )
+                                return;
+                              await api.post(path + '/questions/' + q.id + '/regenerate', {
+                                topic: q.title,
+                                language: q.allowedLanguages?.[0] || item.allowedLanguages[0],
+                                difficulty: q.difficulty,
+                                questionCount: 1,
+                              });
+                              await open(item);
+                            })
+                          }
+                        >
+                          Regenerate with AI
                         </button>
                         <button
                           className="secondary examDanger"

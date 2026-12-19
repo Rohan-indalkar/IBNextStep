@@ -1,3 +1,4 @@
+import { Coach, Heatmap } from '../../components/ProgressDesk';
 import RollSheet from './RollSheet';
 import { SearchChoices } from '../../components/NamePicker';
 import { useEffect, useState, useContext } from 'react';
@@ -211,6 +212,7 @@ export default function BatchReview({ attendance }) {
             <RollSheet students={students} busy={busy} onDirty={setDirty} dirty={dirty} />
           ) : (
             <>
+              <Heatmap students={students} choose={(row) => task(() => review(row))} />
               <SearchChoices
                 label="Student"
                 disabled={busy}
@@ -232,6 +234,7 @@ export default function BatchReview({ attendance }) {
                 <div className="stack" key={student.row.studentId}>
                   <h2>Readiness and eligibility thresholds</h2>
                   <Records data={student.metrics} />
+                  <Coach id={student.row.studentId} />
                   <h2>{student.rubric.trainerType} rubric</h2>
                   <div className="formGrid">
                     {student.rubric.skills.map((s, i) => (

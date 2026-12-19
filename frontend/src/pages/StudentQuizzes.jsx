@@ -67,6 +67,10 @@ export default function StudentQuizzes() {
   return (
     <div className="stack">
       <h1>Quizzes</h1>
+      <p>
+        During a quiz, switching tabs three times or leaving fullscreen three times ends your
+        attempt. Copy, paste and right-click attempts are blocked and logged.
+      </p>
       {error && (
         <div role="alert" className="row error-text">
           {error}

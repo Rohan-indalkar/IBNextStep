@@ -45,6 +45,56 @@ function Kpi({ icon: Icon, label, value }) {
   );
 }
 
+import monitorApi from '../../api/axiosInstance';
+function Monitor() {
+  const [state, update] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      Promise.all(
+        ['/health', '/admin/service-counters'].map((path) =>
+          monitorApi.get(path).then((r) => r.data.data),
+        ),
+      )
+        .then(([health, counts]) => {
+          if (live) update({ ...health, ...counts });
+        })
+        .catch(() => {
+          if (live) update({ failed: true });
+        });
+    load();
+    const id = setInterval(() => {
+      if (!document.hidden) load();
+    }, 60000);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, []);
+  return (
+    <section className="panel stack">
+      <h2>Service health</h2>
+      {!state ? (
+        <p className="softLoading">Checking services...</p>
+      ) : state.failed ? (
+        <p>Health data unavailable</p>
+      ) : (
+        <>
+          <div className="row">
+            <strong className="tone resource">API {state.app}</strong>
+            <strong className={'tone ' + (state.mysql === 'UP' ? 'PRESENT' : 'ABSENT')}>
+              Database {state.mysql}
+            </strong>
+            <span>{state.requests} requests</span>
+            <span>{state.errors} server errors</span>
+            <span>{state.slow} over 2 seconds</span>
+          </div>
+          <small>Current instance since startup. Refreshes every minute.</small>
+        </>
+      )}
+    </section>
+  );
+}
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
@@ -117,6 +167,7 @@ export default function AdminDashboard() {
         }
       />
 
+      <Monitor />
       {stats && <Highlights role="ADMIN" stats={stats} />}
       {statsLoading ? (
         <KpiSkeleton count={6} />

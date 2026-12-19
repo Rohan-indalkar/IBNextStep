@@ -1,5 +1,5 @@
 import { Flag, Timer, CircleCheck } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import api from '../api/axiosInstance';
 import Records from '../components/Records';
 function Countdown({ deadline }) {
@@ -29,6 +29,76 @@ export default function Quiz({ id, questions, onDone }) {
     [busy, wait] = useState(false),
     [result, finish] = useState(null),
     [note, say] = useState('');
+  const latest = useRef(answers);
+  const queue = useRef(Promise.resolve());
+  const stopped = useRef(false);
+  const [warning, warn] = useState('');
+  const quizPath = '/student/quizzes/' + encodeURIComponent(id);
+  const post = useCallback(
+    (action, payload) => {
+      const request = queue.current.then(() =>
+        stopped.current ? null : api.post(quizPath + action, payload),
+      );
+      queue.current = request.catch(() => {});
+      return request;
+    },
+    [quizPath],
+  );
+  useEffect(() => {
+    if (result) return;
+    const report = (type) => {
+      if (Object.keys(latest.current).length)
+        post('/autosave', { answers: latest.current }).catch(() => say('Autosave failed.'));
+      post('/violation', { type })
+        .then((response) => {
+          if (!response) return;
+          const { autoSubmitted, warningNumber } = response.data.data;
+          if (autoSubmitted) {
+            stopped.current = true;
+            finish({ status: 'Automatically submitted after repeated warnings' });
+          } else
+            warn(type.replaceAll('_', ' ').toLowerCase() + ' recorded (' + warningNumber + ')');
+        })
+        .catch(() => warn('Could not confirm quiz status. Check your connection.'));
+    };
+    const visibility = () => {
+      if (document.hidden) report('TAB_SWITCH');
+    };
+    const fullscreen = () => {
+      if (!document.fullscreenElement) report('FULLSCREEN_EXIT');
+    };
+    const prevent = (e) => {
+      e.preventDefault();
+      report(
+        { copy: 'COPY_ATTEMPT', paste: 'PASTE_ATTEMPT', contextmenu: 'RIGHT_CLICK_ATTEMPT' }[
+          e.type
+        ],
+      );
+    };
+    const listeners = {
+      visibilitychange: visibility,
+      fullscreenchange: fullscreen,
+      copy: prevent,
+      paste: prevent,
+      contextmenu: prevent,
+    };
+    for (const [event, fn] of Object.entries(listeners)) document.addEventListener(event, fn);
+    return () => {
+      for (const [event, fn] of Object.entries(listeners)) document.removeEventListener(event, fn);
+    };
+  }, [post, result]);
+  useEffect(() => {
+    latest.current = answers;
+    if (result || busy || !Object.keys(answers).length) return;
+    const timer = setTimeout(
+      () =>
+        post('/autosave', { answers })
+          .then(() => say('Answers saved'))
+          .catch(() => say('Autosave failed. Save your answers manually.')),
+      1800,
+    );
+    return () => clearTimeout(timer);
+  }, [answers, post, result, busy]);
   async function save(final) {
     if (
       final &&
@@ -44,10 +114,9 @@ export default function Quiz({ id, questions, onDone }) {
       return;
     wait(final ? 'submit' : 'save');
     try {
-      const res = await api.post(
-        '/student/quizzes/' + encodeURIComponent(id) + (final ? '/submit' : '/autosave'),
-        { answers },
-      );
+      const res = await post(final ? '/submit' : '/autosave', { answers });
+      if (!res) return;
+      if (final) stopped.current = true;
       if (final) finish(res.data.data);
       say(res.data.message || 'Saved');
     } catch (e) {
@@ -73,6 +142,11 @@ export default function Quiz({ id, questions, onDone }) {
   ).length;
   return (
     <div className="stack">
+      {warning && (
+        <p role="alert" className="tone LATE">
+          {warning}
+        </p>
+      )}
       <div className="quizProgress panel">
         <strong>
           {count} of {questions.length} answered

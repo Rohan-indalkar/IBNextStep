@@ -1,5 +1,5 @@
 import SolutionEditor from '../components/SolutionEditor';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../api/axiosInstance';
 import Records from '../components/Records';
 
@@ -35,7 +35,23 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
     ? q.allowedLanguages
     : assessment?.allowedLanguages || [];
   const draft = { language: languages[0], code: '', ...drafts[id] };
+  const [draftNote, draftMessage] = useState('');
+  const pending = useRef(Promise.resolve());
+  const changed = useRef(false);
+  useEffect(() => {
+    if (!changed.current || busy || done || !draft.code.trim()) return;
+    const timer = setTimeout(() => {
+      changed.current = false;
+      pending.current = pending.current
+        .then(() => api.post(path + '/draft', { language: draft.language, code: draft.code }))
+        .then(() => draftMessage('Draft saved'))
+        .catch(() => draftMessage('Autosave failed. Use Save draft.'));
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [draft.language, draft.code, path, busy, done]);
   function patch(changes) {
+    changed.current = true;
+    draftMessage('Unsaved edits');
     save({ ...drafts, [id]: { ...draft, ...changes } });
   }
   async function act(action, target) {
@@ -46,6 +62,8 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
       return;
     wait(true);
     fail('');
+    await pending.current;
+    changed.current = false;
     setResult(null);
     try {
       if (action === 'navigate') {
@@ -122,6 +140,7 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
                 ))}
               </select>
             </label>
+            <small role="status">{draftNote}</small>
             <SolutionEditor key={id} draft={draft} patch={patch} />
             <div className="row">
               {['draft', 'run', 'submit'].map((a, i) => (

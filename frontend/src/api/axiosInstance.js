@@ -5,11 +5,13 @@ import axios from 'axios';
 // with VITE_API_BASE_URL in a .env file if it isn't running on localhost:8080.
 const axiosInstance = axios.create({
   baseURL:
-    (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/(api\/?)?$/, '') + '/api',
+    (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/(api\/?)?$/, '') +
+    '/api',
   timeout: 120000,
 });
 
-const hosted = ['ibnextstep.vercel.app', 'demooooo-rho.vercel.app'].includes(window.location.hostname) &&
+const hosted =
+  ['ibnextstep.vercel.app', 'demooooo-rho.vercel.app'].includes(window.location.hostname) &&
   axiosInstance.defaults.baseURL === 'https://ibnextstep.onrender.com/api';
 if (hosted && sessionStorage.getItem('ibns_proxy') === 'yes') {
   axiosInstance.defaults.baseURL = '/api';
@@ -40,14 +42,18 @@ async function checkServer() {
     if (base === '/api') await new Promise((resolve) => setTimeout(resolve, 3500));
     base = base === direct ? '/api' : direct;
   }
-  throw new Error(navigator.onLine === false
-    ? 'You are offline. Reconnect and try again.'
-    : 'The sign-in server is taking too long to start. Please try again.');
+  throw new Error(
+    navigator.onLine === false
+      ? 'You are offline. Reconnect and try again.'
+      : 'The sign-in server is taking too long to start. Please try again.',
+  );
 }
 
 export function waitForServer() {
   if (!hosted || readyUntil > Date.now()) return Promise.resolve();
-  checking ??= checkServer().finally(() => { checking = null; });
+  checking ??= checkServer().finally(() => {
+    checking = null;
+  });
   return checking;
 }
 
@@ -110,12 +116,19 @@ axiosInstance.interceptors.response.use(
     if (error.config?.url?.startsWith('/auth/') && error.config.url !== '/auth/logout') {
       if (!status && hosted) {
         readyUntil = 0;
-        axiosInstance.defaults.baseURL = axiosInstance.defaults.baseURL === '/api'
-          ? 'https://ibnextstep.onrender.com/api' : '/api';
+        axiosInstance.defaults.baseURL =
+          axiosInstance.defaults.baseURL === '/api'
+            ? 'https://ibnextstep.onrender.com/api'
+            : '/api';
       }
-      return Promise.reject({ ...error, message: status ? message :
-        (navigator.onLine === false ? 'You are offline. Reconnect and try again.' :
-          'The sign-in server did not respond. Please try again.') });
+      return Promise.reject({
+        ...error,
+        message: status
+          ? message
+          : navigator.onLine === false
+            ? 'You are offline. Reconnect and try again.'
+            : 'The sign-in server did not respond. Please try again.',
+      });
     }
     // Emit a global toast event so listeners can show a notification.
     try {
@@ -127,4 +140,33 @@ axiosInstance.interceptors.response.use(
   },
 );
 
+// Coalesce only small dashboard reads. Never share a request across logins or cache mutations.
+const snapshots = new Map();
+let owner;
+export function dashboardRead(path) {
+  const identity = localStorage.getItem('ibns_token');
+  if (owner !== identity) {
+    snapshots.clear();
+    owner = identity;
+  }
+  const cached = snapshots.get(path);
+  if (cached && cached.until > Date.now()) return cached.request;
+  const entry = { until: Infinity };
+  entry.request = axiosInstance
+    .get(path)
+    .then((r) => {
+      entry.until = Date.now() + 10000;
+      return r.data.data;
+    })
+    .catch((error) => {
+      if (snapshots.get(path) === entry) snapshots.delete(path);
+      throw error;
+    });
+  snapshots.set(path, entry);
+  return entry.request;
+}
+axiosInstance.interceptors.request.use((config) => {
+  if (config.method !== 'get' || !localStorage.getItem('ibns_token')) snapshots.clear();
+  return config;
+});
 export default axiosInstance;

@@ -47,6 +47,49 @@ export default function DashboardShell() {
       window.removeEventListener('offline', update);
     };
   }, []);
+  useEffect(() => {
+    if (!online || mustChangePassword || !email) return;
+    let live = true,
+      client;
+    const server = new URL(
+      import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+      location.origin,
+    );
+    if (location.protocol === 'https:' && server.protocol !== 'https:') return;
+    import('@stomp/stompjs')
+      .then(({ Client }) => {
+        if (!live) return;
+        client = new Client({
+          brokerURL: (server.protocol === 'https:' ? 'wss://' : 'ws://') + server.host + '/ws/live',
+          reconnectDelay: 15000,
+          connectionTimeout: 12000,
+          beforeConnect: async () => {
+            client.connectHeaders = {
+              Authorization: 'Bearer ' + localStorage.getItem('ibns_token'),
+            };
+          },
+          onConnect: () =>
+            client.subscribe('/user/queue/notifications', () => {
+              if (!live) return;
+              setUnread(true);
+              window.dispatchEvent(new Event('inbox-updated'));
+              window.dispatchEvent(
+                new CustomEvent('app-toast', {
+                  detail: { type: 'success', message: 'New notification in your inbox' },
+                }),
+              );
+            }),
+        });
+        client.activate();
+      })
+      .catch(() => {
+        /* Inbox remains available over HTTP. */
+      });
+    return () => {
+      live = false;
+      client?.deactivate();
+    };
+  }, [email, online, mustChangePassword]);
   const inbox = pathname.endsWith('/notifications');
   useEffect(() => {
     if (mustChangePassword || !online || inbox) return;

@@ -250,3 +250,78 @@ a.metricBar:hover {
     display: none;
   }
 }
+
+.deskTask,
+.heatGrid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  text-decoration: none;
+}
+.heatGrid {
+  width: 100%;
+  text-align: left;
+  grid-template-columns: 2fr repeat(3, minmax(48px, 1fr));
+  gap: 5px;
+}
+.heatGrid span {
+  justify-content: center;
+}
+button.heatGrid:hover,
+.deskTask:hover {
+  border-color: var(--brand);
+}
+.pipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.pipes section {
+  padding: 14px;
+  background: var(--canvas);
+  border-radius: 16px;
+  min-height: 100px;
+  border-top: 4px solid #6756c6;
+}
+.pipes section:nth-child(even) {
+  border-color: #089780;
+}
+.pipes article {
+  cursor: grab;
+}
+.softLoading {
+  border-radius: 14px;
+  padding: 20px;
+  background: linear-gradient(100deg, var(--canvas), var(--paper), var(--canvas));
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .softLoading {
+    animation: deskPulse 1.5s ease infinite;
+  }
+}
+@keyframes deskPulse {
+  to {
+    background-position: 200% 0;
+  }
+}
+@media (max-width: 620px) {
+  .deskTask {
+    grid-template-columns: 1fr;
+  }
+  .heatGrid {
+    font-size: 0.78rem;
+    padding: 7px;
+  }
+  .heatGrid span {
+    padding: 7px 2px;
+    font-size: inherit;
+  }
+}
