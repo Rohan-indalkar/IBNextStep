@@ -1,3 +1,4 @@
+import InstallApp from '../components/InstallApp';
 import { waitForServer } from '../api/axiosInstance';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -223,6 +224,7 @@ export default function Login() {
                   {waiting ? 'Connecting...' : loading ? 'Logging in…' : 'Login'}
                 </Button>
 
+                <InstallApp place="login" />
                 {/* No backend /register endpoint exists — Register link intentionally omitted, per spec §2. */}
               </motion.form>
             )}

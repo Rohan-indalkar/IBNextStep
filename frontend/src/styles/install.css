@@ -1,0 +1,30 @@
+button.installApp {
+ display:inline-flex; align-items:center; justify-content:center; gap:8px;
+ min-height:42px; padding:0 12px; border-radius:12px; border:1px solid #cf30474a;
+ background:#cf30470a; color:#bc243c; font:inherit; font-weight:650; font-size:14px; cursor:pointer;
+}
+button.installApp:hover {background:#cf30471a}
+button.install-login {width:100%;margin-top:12px}
+#navigation .install-side {flex-shrink:0;color:inherit}
+.collapsed:not(.expanded) .install-side span {display:none}
+.installBanner {display:none}
+.installHelp {margin:auto; width:min(390px,92vw); padding:24px; border:0; border-radius:22px; background:white; color:#172039; text-align:left}
+.installHelp::backdrop {background:#07132a88}
+.installHelp p {margin:16px 0;line-height:1.45;font-size:14px}
+.installHelp img,.installBanner img {border-radius:10px}
+.installHelp button,.installBanner button {cursor:pointer;display:grid;place-items:center;background:#bc243c;color:white;font:600 14px system-ui;padding:0 12px;min-height:42px;border-radius:11px;border:0}
+.installHelp button {width:100%}
+@media(max-width:1024px){.workspace:not(.expanded) .install-side span{display:none}}
+@media(max-width:760px){
+ .welcomeBar .install-home span {display:none}
+ .welcomeBar .install-home {padding:0 7px;min-height:36px}
+ .welcomeBar nav {gap:6px}
+ .installBanner {position:fixed;z-index:50;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:9px;width:min(390px,96vw);background:white;color:#172039;border:1px solid #ffd8de;border-radius:17px;box-shadow:0 6px 28px #10192e30;font-size:14px}
+ .installBanner strong {margin-right:auto}
+ .installBanner button:last-child {background:transparent;color:#46546c;padding:0 6px}
+ body:has(.installBanner) .welcome {padding-bottom:90px}
+}
+@media(max-width:450px){
+ .welcome .welcomeBar {flex-wrap:wrap;gap:5px;height:auto;padding-block:10px}
+ .welcome .welcomeBar nav {margin-left:auto}
+}

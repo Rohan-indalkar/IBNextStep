@@ -1,4 +1,5 @@
-﻿import { waitForServer } from '../api/axiosInstance';
+﻿import InstallApp from '../components/InstallApp';
+import { waitForServer } from '../api/axiosInstance';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -241,6 +242,7 @@ export default function Home() {
             <IconRubric width="19" />
             Verify certificate
           </Link>
+          <InstallApp place="home" />
           <Link className="primary" to="/login">
             Sign in <Arrow />
           </Link>

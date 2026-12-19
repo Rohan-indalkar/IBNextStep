@@ -1,3 +1,4 @@
+import InstallApp from '../components/InstallApp';
 import { WorkspaceSearch, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';
 import { Suspense, useState, useEffect, useRef } from 'react';
@@ -137,6 +138,7 @@ export default function DashboardShell() {
             );
           })}
         </nav>
+        <InstallApp place="side" />
         <NavLink to={base + '/settings'} title="Settings" aria-label="Settings">
           <icons.IconSettings width="21" />
           <span>Settings</span>
