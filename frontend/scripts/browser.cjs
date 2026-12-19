@@ -1,3 +1,9 @@
+if(process.env.GITHUB_ACTIONS){
+  process.on('uncaughtExceptionMonitor',err=>{
+    const detail=String(err.stack||err).slice(0,1100).replaceAll('%','%25').replaceAll('\n','%0A').replaceAll('\r','%0D');
+    console.error('::error::'+detail);
+  })
+}
 const { chromium } = require('playwright-core'),
   fs = require('fs'),
   http = require('http'),
@@ -18,6 +24,7 @@ server.listen(0, '127.0.0.1', async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true,
+    args: process.env.GITHUB_ACTIONS && process.env.ASSESSMENTS ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] : [],
   });
   try {
     let n = 0;

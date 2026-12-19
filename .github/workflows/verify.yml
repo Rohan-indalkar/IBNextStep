@@ -15,12 +15,14 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint && npm run build && node --test scripts/similarity.test.mjs
-      - run: npm install --no-save --package-lock=false playwright-core@1.56.1
-      - run: |
-          export CHROME_PATH=$(which google-chrome)
-          LEARNING=1 node scripts/browser.cjs
-          ASSESSMENTS=1 node scripts/browser.cjs
-          node scripts/browser.cjs
+      - run: npm install --no-save --package-lock=false playwright-core@1.66.0
+      - run: echo "CHROME_PATH=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Mobile and desktop screens
+        run: LEARNING=1 node scripts/browser.cjs
+      - name: Coding assessment with simulated camera
+        run: ASSESSMENTS=1 node scripts/browser.cjs
+      - name: All roles and quiz events
+        run: node scripts/browser.cjs
   backend:
     runs-on: ubuntu-latest
     services:
