@@ -311,6 +311,9 @@ public class TrainerAssessmentService {
     }
 
     public List<TestCase> listAllTestCases(String trainerEmail, String questionId) {
+        CodingQuestion question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Question unavailable"));
+        getOwnedAssessment(trainerEmail, question.getAssessmentId());
         // Trainer sees hidden test cases too — only Student APIs hide them.
         return testCaseRepository.findByQuestionId(questionId);
     }

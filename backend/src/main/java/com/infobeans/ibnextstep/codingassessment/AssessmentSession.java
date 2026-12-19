@@ -18,6 +18,10 @@ import java.time.Instant;
 @Table(name = "assessmentsession")
 public class AssessmentSession {
 
+    @Version
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private long lockVersion;
+
     @Id
     @org.hibernate.annotations.UuidGenerator
     @Column(length = 64)

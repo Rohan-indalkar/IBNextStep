@@ -47,10 +47,15 @@ public class StudentAssessmentService {
         User student = getStudent(studentEmail);
         Assessment assessment = getAssignedAssessment(student, assessmentId);
 
+        if (assessment.getStatus() != AssessmentStatus.PUBLISHED ||
+                Instant.now().isBefore(assessment.getStartTime()) || !Instant.now().isBefore(assessment.getEndTime())) {
+            throw new BadRequestException("Assessment is not currently open");
+        }
         Optional<AssessmentSession> latest = sessionRepository.findTopByAssessmentIdAndStudentIdOrderByAttemptNumberDesc(assessmentId, student.getId());
 
         if (latest.isPresent() && latest.get().getStatus() == SessionStatus.IN_PROGRESS) {
-            return latest.get(); // resume, don't create a duplicate session
+            checkDeadline(latest.get(), assessment);
+            return latest.get();
         }
 
         int attemptsUsed = (int) sessionRepository.findByAssessmentIdAndStudentId(assessmentId, student.getId()).stream()
@@ -86,6 +91,7 @@ public class StudentAssessmentService {
     public QuestionStudentView getQuestion(String studentEmail, String assessmentId, String questionId) {
         User student = getStudent(studentEmail);
         getAssignedAssessment(student, assessmentId);
+        getInProgressSession(studentEmail, assessmentId);
         CodingQuestion question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found: " + questionId));
         if (!question.getAssessmentId().equals(assessmentId)) {
@@ -203,11 +209,21 @@ public class StudentAssessmentService {
         return finalizeSession(session, SessionStatus.SUBMITTED);
     }
 
-    /** Anti-cheating: every event increases a warning count; 3rd warning of tab-switch/fullscreen/dev-tools auto-submits. */
+    // Only explicit navigation and clipboard violations count toward submission.
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> recordWarning(String studentEmail, String assessmentId, WarningType type) {
         AssessmentSession session = getInProgressSession(studentEmail, assessmentId);
 
+        boolean counted = switch (type) {
+            case CAMERA_OFF, FACE_MISSING, MULTIPLE_FACES, DEV_TOOLS_SHORTCUT, DEV_TOOLS_OPENED -> false;
+            default -> true;
+        };
         int currentCount = switch (type) {
+            case CAMERA_OFF, FACE_MISSING, MULTIPLE_FACES -> 0;
+            case DEV_TOOLS_SHORTCUT -> {
+                session.setDevToolsOpenedCount(session.getDevToolsOpenedCount() + 1);
+                yield session.getDevToolsOpenedCount();
+            }
             case TAB_SWITCH -> { session.setTabSwitchCount(session.getTabSwitchCount() + 1); yield session.getTabSwitchCount(); }
             case WINDOW_MINIMIZED -> { session.setWindowMinimizedCount(session.getWindowMinimizedCount() + 1); yield session.getWindowMinimizedCount(); }
             case FULLSCREEN_EXIT -> { session.setFullscreenExitCount(session.getFullscreenExitCount() + 1); yield session.getFullscreenExitCount(); }
@@ -217,6 +233,9 @@ public class StudentAssessmentService {
         };
         sessionRepository.save(session);
 
+        int strikes = session.getTabSwitchCount() + session.getWindowMinimizedCount()
+                + session.getFullscreenExitCount() + session.getCopyAttemptCount() + session.getPasteAttemptCount();
+        if (!counted) session.setNeedsReview(true);
         WarningLog log = WarningLog.builder()
                 .sessionId(session.getId()).assessmentId(assessmentId).studentId(session.getStudentId())
                 .type(type).warningNumber(currentCount).occurredAt(Instant.now()).build();
@@ -224,13 +243,13 @@ public class StudentAssessmentService {
         logActivity(session, ActivityAction.WARNING, type + " (warning #" + currentCount + ")");
 
         boolean autoSubmitted = false;
-        if (currentCount >= MAX_WARNINGS_BEFORE_AUTO_SUBMIT) {
+        if (counted && strikes >= MAX_WARNINGS_BEFORE_AUTO_SUBMIT) {
             finalizeSession(session, SessionStatus.AUTO_SUBMITTED_VIOLATION);
-            logActivity(session, ActivityAction.AUTO_SUBMIT, "Auto-submitted after 3rd " + type + " warning");
+            logActivity(session, ActivityAction.AUTO_SUBMIT, "Auto-submitted after three violations");
             autoSubmitted = true;
         }
 
-        return Map.of("warningNumber", currentCount, "autoSubmitted", autoSubmitted);
+        return Map.of("warningNumber", currentCount, "strikes", strikes, "autoSubmitted", autoSubmitted);
     }
 
     /** Safety net — students who close the tab and never call anything again. Runs every minute. */
@@ -257,7 +276,7 @@ public class StudentAssessmentService {
                 + (session.getFullscreenExitCount() * 15) + (session.getCopyAttemptCount() * 5)
                 + (session.getPasteAttemptCount() * 5) + (session.getDevToolsOpenedCount() * 20);
         session.setCheatingScore(cheatingScore);
-        session.setNeedsReview(cheatingScore >= 30);
+        session.setNeedsReview(session.isNeedsReview() || cheatingScore >= 30 || status == SessionStatus.AUTO_SUBMITTED_VIOLATION);
 
         session = sessionRepository.save(session);
         logActivity(session, ActivityAction.ASSESSMENT_COMPLETED, "Assessment completed with status " + status);
@@ -359,7 +378,18 @@ public class StudentAssessmentService {
         if (session.getStatus() != SessionStatus.IN_PROGRESS) {
             throw new BadRequestException("This session is already " + session.getStatus() + " — no further changes allowed");
         }
+        Assessment assessment = assessmentRepository.findById(assessmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Assessment unavailable"));
+        checkDeadline(session, assessment);
         return session;
+    }
+
+    private void checkDeadline(AssessmentSession session, Assessment assessment) {
+        Instant now = Instant.now();
+        if (assessment.getStatus() != AssessmentStatus.PUBLISHED || !now.isBefore(assessment.getEndTime())
+                || !now.isBefore(session.getStartedAt().plus(Duration.ofMinutes(assessment.getDurationMinutes())))) {
+            throw new BadRequestException("Assessment closed or time expired");
+        }
     }
 
     private AssessmentSession getSessionAnyStatus(String studentEmail, String assessmentId) {

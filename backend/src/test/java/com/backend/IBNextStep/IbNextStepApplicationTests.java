@@ -429,6 +429,7 @@ class IbNextStepApplicationTests {
         var b = classroom();
         var request = new CreateAssessmentRequest();
         request.setTitle("Practice");
+        request.setMaxAttempts(2);
         request.setBatchId(b.getId());
         request.setDurationMinutes(20);
         request.setStartTime(Instant.now().minusSeconds(30));
@@ -452,6 +453,15 @@ class IbNextStepApplicationTests {
         reload();
         assertThat(attempts.listAssigned(STUDENT)).hasSize(1);
         attempts.start(STUDENT,id,"127.0.0.1","test","test");
+        var camera = attempts.recordWarning(STUDENT,id,com.infobeans.ibnextstep.codingassessment.WarningType.FACE_MISSING);
+        assertThat(camera.get("strikes")).isEqualTo(0);
+        attempts.recordWarning(STUDENT,id,com.infobeans.ibnextstep.codingassessment.WarningType.COPY_ATTEMPT);
+        attempts.recordWarning(STUDENT,id,com.infobeans.ibnextstep.codingassessment.WarningType.TAB_SWITCH);
+        reload();
+        var third = attempts.recordWarning(STUDENT,id,com.infobeans.ibnextstep.codingassessment.WarningType.FULLSCREEN_EXIT);
+        assertThat(third.get("autoSubmitted")).isEqualTo(true);
+        reload();
+        assertThat(attempts.start(STUDENT,id,"127.0.0.1","test","test").getAttemptNumber()).isEqualTo(2);
         var draft = new SaveDraftRequest();
         draft.setLanguage(ProgrammingLanguage.JAVA);
         draft.setCode("class Main {}");

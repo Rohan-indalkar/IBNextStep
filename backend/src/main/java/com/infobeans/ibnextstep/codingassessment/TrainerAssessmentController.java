@@ -20,6 +20,13 @@ public class TrainerAssessmentController {
 
     private final TrainerAssessmentService assessmentService;
     private final AssessmentAnalyticsService analyticsService;
+    private final WarningLogRepository warnings;
+
+    @GetMapping("/{id}/warnings")
+    public ApiResponse<List<WarningLog>> warnings(@PathVariable String id, Authentication auth) {
+        assessmentService.getOne(auth.getName(), id);
+        return ApiResponse.success(warnings.findByAssessmentIdOrderByOccurredAtAsc(id));
+    }
 
     // ---------- Assessment lifecycle ----------
 
@@ -116,17 +123,20 @@ public class TrainerAssessmentController {
     // ---------- Results / Analytics ----------
 
     @GetMapping("/{id}/submissions")
-    public ApiResponse<List<Submission>> submissions(@PathVariable String id) {
+    public ApiResponse<List<Submission>> submissions(@PathVariable String id, Authentication auth) {
+        assessmentService.getOne(auth.getName(), id);
         return ApiResponse.success(analyticsService.allSubmissions(id));
     }
 
     @GetMapping("/{id}/sessions")
-    public ApiResponse<List<AssessmentSession>> sessions(@PathVariable String id) {
+    public ApiResponse<List<AssessmentSession>> sessions(@PathVariable String id, Authentication auth) {
+        assessmentService.getOne(auth.getName(), id);
         return ApiResponse.success(analyticsService.allSessions(id));
     }
 
     @GetMapping("/{id}/analytics")
-    public ApiResponse<TrainerAnalyticsResponse> analytics(@PathVariable String id) {
+    public ApiResponse<TrainerAnalyticsResponse> analytics(@PathVariable String id, Authentication auth) {
+        assessmentService.getOne(auth.getName(), id);
         return ApiResponse.success(analyticsService.analyze(id));
     }
 }
