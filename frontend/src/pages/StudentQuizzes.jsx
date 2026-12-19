@@ -81,7 +81,7 @@ export default function StudentQuizzes() {
         {list?.map((q) => (
           <article key={q.id} className="panel stack">
             <div className="row">
-              <StatusBadge value={q.status} />
+              <StatusBadge value={completed.includes(q.id) ? 'COMPLETED' : 'PENDING'} />
               <span className="muted">{q.difficulty}</span>
             </div>
             <h2>{q.title}</h2>

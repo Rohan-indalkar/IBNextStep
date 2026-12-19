@@ -12,7 +12,10 @@ import '../styles/assessments.css';
 
 const get = async (path) => (await api.get(path)).data.data;
 const date = (value) =>
-  new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  new Date(value).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 function local(value) {
   const d = new Date(value);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -105,6 +108,39 @@ function Setup({ item, batches, save }) {
     </form>
   );
 }
+function AttemptAction({ assessment: a, now, start }) {
+  const inProgress = a.attemptStatus === 'IN_PROGRESS';
+  const expired =
+    now >= Date.parse(a.endTime) || (inProgress && now >= Date.parse(a.attemptDeadline));
+  const finished = a.attemptStatus && (!inProgress || expired);
+  const retry = finished && !expired && a.attemptsUsed < a.maxAttempts;
+  const upcoming = now < Date.parse(a.startTime);
+  return (
+    <>
+      {finished && <strong className="examStatus PUBLISHED">Assessment submitted</strong>}
+      {(!finished || retry) && (
+        <button
+          className="primary"
+          disabled={mobileDevice() || upcoming || expired}
+          onClick={start}
+        >
+          {expired
+            ? 'Closed'
+            : upcoming
+              ? 'Opens ' + date(a.startTime)
+              : mobileDevice()
+                ? 'Laptop or desktop required'
+                : retry
+                  ? 'Try again'
+                  : inProgress
+                    ? 'Resume assessment'
+                    : 'Start or resume'}
+        </button>
+      )}
+    </>
+  );
+}
+
 function Overview({ item, batches }) {
   return (
     <div className="stack">
@@ -319,7 +355,11 @@ export default function Assessments({ trainer }) {
     if (!trainer) {
       const rows = await get(root + '/' + a.id + '/review');
       select(a);
-      setReport({ rows: rows.filter((r) => !r.runOnly), sessions: [], students: [] });
+      setReport({
+        rows: rows.filter((r) => !r.runOnly),
+        sessions: [],
+        students: [],
+      });
       go('results');
       return;
     }
@@ -454,8 +494,28 @@ export default function Assessments({ trainer }) {
               </div>
             )}
             {data.content?.map((a) => (
-              <article className="panel stack" key={a.id}>
-                <Overview item={a} batches={batches} />
+              <article className="panel stack examTile" key={a.id}>
+                <Overview
+                  item={
+                    trainer
+                      ? a
+                      : {
+                          ...a,
+                          status:
+                            a.attemptStatus &&
+                            (a.attemptStatus !== 'IN_PROGRESS' ||
+                              now >= Date.parse(a.attemptDeadline) ||
+                              now >= Date.parse(a.endTime))
+                              ? 'Completed'
+                              : now >= Date.parse(a.endTime)
+                                ? 'Closed'
+                                : a.attemptStatus
+                                  ? 'In progress'
+                                  : 'Pending',
+                        }
+                  }
+                  batches={batches}
+                />
                 {trainer ? (
                   <div className="row">
                     <button
@@ -468,26 +528,14 @@ export default function Assessments({ trainer }) {
                   </div>
                 ) : (
                   <div className="row">
-                    <button
-                      className="primary"
-                      disabled={
-                        mobileDevice() ||
-                        now < Date.parse(a.startTime) ||
-                        now >= Date.parse(a.endTime)
-                      }
-                      onClick={() => {
+                    <AttemptAction
+                      assessment={a}
+                      now={now}
+                      start={() => {
                         select(a);
                         go('attempt');
                       }}
-                    >
-                      {mobileDevice()
-                        ? 'Laptop or desktop required'
-                        : now < Date.parse(a.startTime)
-                          ? 'Opens ' + date(a.startTime)
-                          : now >= Date.parse(a.endTime)
-                            ? 'Closed'
-                            : 'Start or resume'}
-                    </button>
+                    />
                     <button
                       className="secondary"
                       onClick={() => run('Loading solutions', () => results(a))}

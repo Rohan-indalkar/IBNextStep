@@ -6,9 +6,10 @@ import Records from '../../components/Records';
 const root = '/trainer/student-evaluations/';
 const get = async (path) => (await api.get(path)).data.data;
 export default function BatchReview({ attendance }) {
+  const [marks, setMarks] = useState({});
   const [batches, setBatches] = useState(null),
     [batch, setBatch] = useState(''),
-    [date, setDate] = useState(''),
+    [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE')),
     [students, setStudents] = useState(null),
     [student, setStudent] = useState(null),
     [busy, wait] = useState(false),
@@ -32,6 +33,7 @@ export default function BatchReview({ attendance }) {
     }
   }
   function clear() {
+    setMarks({});
     setStudents(null);
     setStudent(null);
     setSaved(null);
@@ -116,7 +118,11 @@ export default function BatchReview({ attendance }) {
             }}
           >
             <option value="">
-              {!batches ? 'Loading batches…' : batches.length ? 'Choose a batch' : 'No assigned batches'}
+              {!batches
+                ? 'Loading batches…'
+                : batches.length
+                  ? 'Choose a batch'
+                  : 'No assigned batches'}
             </option>
             {batches?.map((b) => (
               <option key={b.id} value={b.id}>
@@ -154,20 +160,50 @@ export default function BatchReview({ attendance }) {
         <form className="panel stack" onSubmit={send}>
           {attendance ? (
             <>
+              <div className="row rollSummary">
+                {['PRESENT', 'ABSENT', 'LATE'].map((v) => (
+                  <strong key={v} className={'tone ' + v}>
+                    {students.filter((s) => (marks[s.studentId] || s.status) === v).length}{' '}
+                    {v.toLowerCase()}
+                  </strong>
+                ))}
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    setMarks(
+                      Object.fromEntries(
+                        students.map((s) => [
+                          s.studentId,
+                          marks[s.studentId] || s.status || 'PRESENT',
+                        ]),
+                      ),
+                    )
+                  }
+                >
+                  Mark remaining present
+                </button>
+              </div>
               {students.map((s, i) => (
                 <fieldset className="formGrid collection" key={s.studentId}>
                   <legend>
                     {s.firstName} {s.lastName} · {s.email}
                   </legend>
-                  <label>
-                    Status
-                    <select required name={'status' + i} defaultValue={s.status || ''}>
-                      <option value="">Choose status</option>
-                      {['PRESENT', 'ABSENT', 'LATE'].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="rollChoices">
+                    {['PRESENT', 'ABSENT', 'LATE'].map((v) => (
+                      <label key={v}>
+                        <input
+                          type="radio"
+                          required
+                          name={'status' + i}
+                          value={v}
+                          checked={(marks[s.studentId] || s.status) === v}
+                          onChange={() => setMarks({ ...marks, [s.studentId]: v })}
+                        />
+                        <span className={v}>{v.toLowerCase()}</span>
+                      </label>
+                    ))}
+                  </div>
                   <label>
                     Remarks
                     <input name={'remarks' + i} defaultValue={s.remarks} />
@@ -176,7 +212,10 @@ export default function BatchReview({ attendance }) {
               ))}
               <label>
                 Save mode
-                <select name="action">
+                <select
+                  name="action"
+                  defaultValue={students.some((s) => s.status) ? 'edit' : 'mark'}
+                >
                   <option value="mark">New attendance</option>
                   <option value="edit">Correct existing attendance</option>
                 </select>

@@ -1,6 +1,7 @@
 import api from '../api/axiosInstance';
+import '../styles/learning.css';
 import InstallApp from '../components/InstallApp';
-import { WorkspaceSearch, MobileActions, Dock, NavIcon } from '../components/WorkspaceTools';
+import { MobileActions, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { Loading } from '../components/Loading';
@@ -183,7 +184,6 @@ export default function DashboardShell() {
             <span> / </span>
             {page?.label || 'Workspace'}
           </strong>
-          {!mustChangePassword && <WorkspaceSearch entries={entries} />}
           <ThemeButton />
           <Link className="icon" aria-label="Inbox" to={base + '/work/notifications'}>
             <icons.IconNotification width="22" />

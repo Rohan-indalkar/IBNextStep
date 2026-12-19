@@ -103,18 +103,13 @@ public class PistonClient {
                 requestBuilder.header("Authorization", apiKey);
             }
 
-            // Temporary diagnostic logging — shows the exact outgoing request so we can
-            // compare it byte-for-byte against a manually-run curl that works. Safe to
-            // remove once the 400 is root-caused; harmless if left in (INFO level, no secrets here).
-            log.info("Piston request -> {}", requestJson);
+
 
             HttpResponse<String> response = newHttpClient().send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
-                log.error("Piston returned {} — full body: [{}] — headers: {}",
-                        response.statusCode(), response.body(), response.headers().map());
-                throw new RuntimeException("Piston request failed with status " + response.statusCode()
-                        + ": " + response.body());
+                log.warn("Piston returned HTTP {}", response.statusCode());
+                throw new RunnerUnavailable(null);
             }
 
             JsonNode root = objectMapper.readTree(response.body());
@@ -136,7 +131,8 @@ public class PistonClient {
         } catch (java.io.IOException | InterruptedException e) {
             Thread.currentThread().interrupt();
             log.error("Failed to call Piston", e);
-            throw new RuntimeException("Piston execution failed: " + e.getMessage(), e);
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new RunnerUnavailable(e);
         }
     }
 }

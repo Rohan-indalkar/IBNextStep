@@ -21,7 +21,7 @@ public class StudentAssessmentController {
     private final StudentAssessmentService assessmentService;
 
     @GetMapping
-    public ApiResponse<List<Assessment>> listAssigned(Authentication auth) {
+    public ApiResponse<List<StudentAssessmentService.Assigned>> listAssigned(Authentication auth) {
         return ApiResponse.success(assessmentService.listAssigned(auth.getName()));
     }
 

@@ -36,11 +36,15 @@ export default function SecureAttempt({ assessment, onDone }) {
     [strikes, count] = useState(0);
   const [remaining, time] = useState(null),
     [blocked, block] = useState(false);
+  const [leaving, askLeave] = useState(false);
+  const audio = useRef(null);
   const active = !!session && !closed,
     root = '/student/assessments/' + assessment.id;
   const queue = useRef(Promise.resolve()),
     live = useRef(false);
   function release() {
+    audio.current?.close().catch(() => {});
+    audio.current = null;
     generation.current++;
     stop(stream.current);
     stream.current = null;
@@ -51,6 +55,7 @@ export default function SecureAttempt({ assessment, onDone }) {
   }
   function end(reason) {
     live.current = false;
+    askLeave(false);
     close(reason);
     release();
   }
@@ -71,7 +76,11 @@ export default function SecureAttempt({ assessment, onDone }) {
     stream.current = null;
     try {
       const media = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: 'user' },
+        video: {
+          width: { ideal: 480 },
+          height: { ideal: 360 },
+          facingMode: 'user',
+        },
         audio: false,
       });
       if (current !== generation.current) {
@@ -82,7 +91,15 @@ export default function SecureAttempt({ assessment, onDone }) {
       video.current.srcObject = media;
       await video.current.play();
       if (!detector.current) {
-        const model = await createDetector();
+        const model = await Promise.race([
+          createDetector().then((value) => {
+            if (current !== generation.current) value.close();
+            return value;
+          }),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(Error('Camera setup timed out')), 30000),
+          ),
+        ]);
         if (current !== generation.current) {
           model.close();
           return;
@@ -91,6 +108,7 @@ export default function SecureAttempt({ assessment, onDone }) {
       }
     } catch {
       if (current === generation.current) {
+        generation.current++;
         stop(stream.current);
         stream.current = null;
         setCamera('Camera off');
@@ -128,13 +146,29 @@ export default function SecureAttempt({ assessment, onDone }) {
     let badSince = 0,
       reported = false,
       frames = 0,
-      previousTime = -1;
+      previousTime = -1,
+      lastCenter = null,
+      lastChime = -Infinity;
+    function chime() {
+      const ctx = audio.current;
+      if (!ctx || ctx.state !== 'running' || performance.now() - lastChime < 5000) return;
+      lastChime = performance.now();
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain();
+      osc.frequency.value = 660;
+      gain.gain.value = 0.06;
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.33);
+    }
     const timer = setInterval(() => {
       if (document.hidden) return;
       const v = video.current,
         track = stream.current?.getVideoTracks()[0];
       if (!v || !detector.current) return;
-      let issue = 'CAMERA_OFF';
+      let issue = 'CAMERA_OFF',
+        hint = '';
       if (
         track?.readyState === 'live' &&
         !track.muted &&
@@ -143,7 +177,23 @@ export default function SecureAttempt({ assessment, onDone }) {
       ) {
         previousTime = v.currentTime;
         try {
-          const n = detector.current.detectForVideo(v, performance.now()).detections.length;
+          const faces = detector.current.detectForVideo(v, performance.now()).detections;
+          const n = faces.length;
+          const bounds = faces[0]?.boundingBox;
+          if (n === 1 && bounds) {
+            const x = (bounds.originX + bounds.width / 2) / v.videoWidth;
+            const y = (bounds.originY + bounds.height / 2) / v.videoHeight;
+            if (
+              Math.abs(x - 0.5) > 0.28 ||
+              Math.abs(y - 0.5) > 0.31 ||
+              bounds.width / v.videoWidth < 0.15 ||
+              (faces[0].categories?.[0]?.score ?? 1) < 0.65
+            )
+              hint = 'Face unclear. Move closer, centre your face and improve lighting.';
+            else if (lastCenter && Math.hypot(x - lastCenter.x, y - lastCenter.y) > 0.17)
+              hint = 'Large movement detected. Keep your face centred.';
+            lastCenter = { x, y };
+          } else lastCenter = null;
           issue = n === 1 ? '' : n ? 'MULTIPLE_FACES' : 'FACE_MISSING';
         } catch {
           issue = 'CAMERA_OFF';
@@ -153,12 +203,14 @@ export default function SecureAttempt({ assessment, onDone }) {
         frames++;
         badSince = 0;
         reported = false;
-        setCamera('One face in view');
+        if (hint && active) chime();
+        setCamera(hint || 'One face in view');
         if (frames >= 2) setReady(true);
         return;
       }
       frames = 0;
       if (!badSince) badSince = Date.now();
+      if (active && Date.now() - badSince > 1200) chime();
       setCamera(descriptions[issue]);
       if (!active || issue === 'CAMERA_OFF' || Date.now() - badSince >= 4000) setReady(false);
       if (active && !reported && Date.now() - badSince >= 6000) {
@@ -172,7 +224,14 @@ export default function SecureAttempt({ assessment, onDone }) {
     fail('');
     wait(true);
     try {
-      await box.current.requestFullscreen();
+      try {
+        audio.current ??= new AudioContext();
+        audio.current.resume().catch(() => {});
+      } catch {
+        /* Visual alerts remain available. */
+      }
+      if (!document.fullscreenElement) await box.current.requestFullscreen();
+      askLeave(false);
       setFull(true);
       if (!session) {
         if (!stream.current?.getVideoTracks().some((t) => t.readyState === 'live'))
@@ -217,6 +276,8 @@ export default function SecureAttempt({ assessment, onDone }) {
     let lastLoss = -Infinity,
       blurTimer;
     function loss(type) {
+      if (!live.current) return;
+      askLeave(true);
       const now = performance.now();
       if (now - lastLoss > 1500) report(type);
       lastLoss = now;
@@ -268,7 +329,10 @@ export default function SecureAttempt({ assessment, onDone }) {
     }
     const controller = new AbortController();
     const listen = (obj, event, fn) =>
-      obj.addEventListener(event, fn, { capture: true, signal: controller.signal });
+      obj.addEventListener(event, fn, {
+        capture: true,
+        signal: controller.signal,
+      });
     listen(window, 'blur', blur);
     listen(document, 'visibilitychange', visibility);
     listen(document, 'fullscreenchange', fullscreen);
@@ -283,9 +347,36 @@ export default function SecureAttempt({ assessment, onDone }) {
     };
   }, [active, session, assessment, root]);
   if (mobileDevice()) return <p>Use a laptop or desktop to take this assessment.</p>;
-  const locked = active && (!ready || !full || blocked);
+  async function submitAndExit() {
+    wait(true);
+    fail('');
+    try {
+      await queue.current;
+      if (!live.current) return;
+      await api.post(root + '/complete');
+      end('Assessment submitted');
+    } catch (e) {
+      fail(e.message || 'Could not confirm submission. Try again.');
+    } finally {
+      wait(false);
+    }
+  }
+  const locked = active && (leaving || !ready || !full || blocked);
   return (
     <div className="examGuard stack" ref={box}>
+      {leaving && active && (
+        <section role="alertdialog" aria-labelledby="exit-title" className="exitCheck panel stack">
+          <h2 id="exit-title">Submit and leave this assessment?</h2>
+          <p>The timer continues. Only submitted solutions count. Leaving ends this attempt.</p>
+          <button className="primary" disabled={busy} onClick={submitAndExit}>
+            Yes, submit and leave
+          </button>
+          <button className="secondary" disabled={busy || blocked} onClick={enter}>
+            No, return to assessment
+          </button>
+          {blocked && <button onClick={onDone}>Check assessment status</button>}
+        </section>
+      )}
       {!session && (
         <section className="panel stack">
           <h2>{assessment.title}</h2>
@@ -301,15 +392,21 @@ export default function SecureAttempt({ assessment, onDone }) {
             shortcuts and similarities between submissions.
           </p>
           <p>
-            Camera interruptions pause editing, not the timer. Contact your trainer before starting
-            if you need an alternative.
+            Movement or unclear video may trigger a sound. Leaving fullscreen pauses editing and
+            asks whether to submit. The timer continues. Contact your trainer before starting if you
+            need an alternative.
           </p>
         </section>
       )}
       {!closed && (
-        <div className="panel row guardBar">
+        <div className="panel row guardBar" style={leaving ? { display: 'none' } : undefined}>
           <video ref={video} muted playsInline aria-label="Local camera preview" />
-          <span aria-live="polite">{camera}</span>
+          <span
+            className={camera === 'One face in view' ? 'tone PRESENT' : 'tone LATE'}
+            aria-live="polite"
+          >
+            {camera}
+          </span>
           {active && (
             <>
               <strong>Warnings {strikes}/3</strong>
@@ -334,19 +431,8 @@ export default function SecureAttempt({ assessment, onDone }) {
             </button>
           )}
           {!document.fullscreenEnabled && <p>Fullscreen is unavailable in this browser.</p>}
-          {locked && !blocked && (
-            <button
-              className="secondary"
-              onClick={() => {
-                if (
-                  confirm(
-                    'Leave the assessment and stop the camera? Only saved drafts will be restored. The timer continues.',
-                  )
-                ) {
-                  end('You left the assessment. The timer continues until the deadline.');
-                }
-              }}
-            >
+          {active && !blocked && (
+            <button className="secondary" disabled={busy} onClick={() => askLeave(true)}>
               Leave assessment
             </button>
           )}
@@ -358,7 +444,7 @@ export default function SecureAttempt({ assessment, onDone }) {
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {locked && (
+      {locked && !leaving && (
         <p role="alert">
           Editing paused. Restore fullscreen and keep one face visible. The timer continues.
         </p>

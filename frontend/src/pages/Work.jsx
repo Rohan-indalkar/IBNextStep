@@ -360,13 +360,26 @@ export function PublicTool({ health = false }) {
     </main>
   );
 }
+import Learning from './Learning';
 export default function Module() {
   const { role } = useAuth(),
     { group } = useParams(),
     { pathname } = useLocation();
   if (['auth', 'push', 'profile', 'health', 'dashboard', 'options'].includes(group))
     return <Navigate to="/access-denied" replace />;
-  if (group === 'assessments' && ['TRAINER','STUDENT'].includes(role))
+  if (role === 'STUDENT' && ['results', 'attendance', 'study-materials'].includes(group))
+    return (
+      <div className="stack">
+        <Learning key={group} group={group} />
+        {group === 'attendance' && (
+          <details className="panel">
+            <summary>View attendance for a custom date range</summary>
+            <Work role={role} group={group} only="/student/attendance/records" />
+          </details>
+        )}
+      </div>
+    );
+  if (group === 'assessments' && ['TRAINER', 'STUDENT'].includes(role))
     return <Assessments key={pathname} trainer={role === 'TRAINER'} />;
   if (group === 'quizzes' && role === 'STUDENT') return <StudentQuizzes />;
   if (group === 'resume' && role === 'STUDENT') return <Resume />;

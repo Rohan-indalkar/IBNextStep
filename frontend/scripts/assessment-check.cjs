@@ -5,11 +5,15 @@ module.exports = async function checkAssessment(page, url) {
     copy = [],
     published = false;
   const warnings = [];
+  let submitted = false;
   const handler = async (r) => {
     const req = r.request(),
       path = new URL(req.url()).pathname.replace('/api', '');
     const reply = (data) =>
-      r.fulfill({ json: { success: true, data }, headers: { 'Access-Control-Allow-Origin': '*' } });
+      r.fulfill({
+        json: { success: true, data },
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      });
     if (req.method() === 'OPTIONS') return r.fallback();
     if (path === '/trainer/batches/mine') return reply([{ id: 'b1', name: 'Practice batch' }]);
     if (!path.includes('/assessments')) return r.fallback();
@@ -49,9 +53,32 @@ module.exports = async function checkAssessment(page, url) {
       assessment.status = 'PUBLISHED';
       return reply(assessment);
     }
-    if (path === '/student/assessments') return reply(published ? [assessment] : []);
+    if (path === '/student/assessments')
+      return reply(
+        published
+          ? [
+              assessment,
+              {
+                ...assessment,
+                id: 'finished',
+                title: 'Finished test',
+                attemptStatus: 'SUBMITTED',
+                attemptsUsed: 1,
+                maxAttempts: 1,
+              },
+            ]
+          : [],
+      );
+    if (path.endsWith('/complete')) {
+      submitted = true;
+      return reply({ status: 'SUBMITTED' });
+    }
     if (path.endsWith('/start'))
-      return reply({ assessmentId: 'a1', startedAt: new Date().toISOString(), drafts: {} });
+      return reply({
+        assessmentId: 'a1',
+        startedAt: new Date().toISOString(),
+        drafts: {},
+      });
     if (path.endsWith('/sessions'))
       return reply([
         {
@@ -74,7 +101,10 @@ module.exports = async function checkAssessment(page, url) {
       );
     if (path.endsWith('/warning')) {
       warnings.push(body.type);
-      return reply({ strikes: warnings.length, autoSubmitted: warnings.length >= 3 });
+      return reply({
+        strikes: warnings.length,
+        autoSubmitted: warnings.length >= 3,
+      });
     }
     if (path.endsWith('/questions/q1')) {
       if (req.method() === 'PUT') Object.assign(questions[0], body);
@@ -148,7 +178,9 @@ module.exports = async function checkAssessment(page, url) {
     assert(published);
     await page.addInitScript(() => {
       if (!location.pathname.startsWith('/student/')) return;
-      Object.defineProperty(navigator, 'userAgentData', { value: { mobile: innerWidth < 700 } });
+      Object.defineProperty(navigator, 'userAgentData', {
+        value: { mobile: innerWidth < 700 },
+      });
       navigator.mediaDevices.getUserMedia = async () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
@@ -173,6 +205,15 @@ module.exports = async function checkAssessment(page, url) {
         return window.simulateFace ? { detections: [{}] } : result;
       };
     }, vision);
+    await page.getByText('Assessment submitted', { exact: true }).waitFor();
+    if (
+      await page
+        .getByText('Finished test')
+        .locator('xpath=ancestor::article')
+        .getByText('Start or resume')
+        .count()
+    )
+      throw Error('Finished attempt can restart');
     await click('Start or resume');
     await click('Enable camera');
     await page.getByText('Face out of view').waitFor();
@@ -183,6 +224,18 @@ module.exports = async function checkAssessment(page, url) {
     await page.getByText(/Editing paused/).waitFor();
     await page.evaluate(() => (window.simulateFace = true));
     await page.getByText(/Editing paused/).waitFor({ state: 'hidden' });
+    if (process.env.EXIT_CHECK) {
+      await page.evaluate(() => document.exitFullscreen());
+      await click('Yes, submit and leave');
+      await page.getByRole('heading', { name: 'Assessment submitted' }).waitFor();
+      assert.ok(submitted);
+      assert.equal(await page.locator('.monaco-editor').count(), 0);
+      console.log('Fullscreen exit and confirmed submission passed');
+      return;
+    }
+    await click('Leave assessment');
+    await page.getByRole('alertdialog').waitFor();
+    await click('No, return to assessment');
     await page.keyboard.press('Control+v');
     await page.getByText('Warnings 1/3').waitFor();
     await page.keyboard.press('Control+c');

@@ -121,6 +121,11 @@ server.listen(0, '127.0.0.1', async () => {
         localStorage.ibns_role = role;
       } else localStorage.clear();
     });
+    if(process.env.LEARNING){
+      page.setDefaultTimeout(9000);
+      await require('./learning-check.cjs')(page,url);
+      return;
+    }
     if(process.env.ASSESSMENTS){
       page.setDefaultTimeout(8000);
       await require('./assessment-check.cjs')(page,url);

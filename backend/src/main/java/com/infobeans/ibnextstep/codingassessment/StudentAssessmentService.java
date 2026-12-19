@@ -34,11 +34,25 @@ public class StudentAssessmentService {
 
     private static final int MAX_WARNINGS_BEFORE_AUTO_SUBMIT = 3;
 
-    public List<Assessment> listAssigned(String studentEmail) {
+    public record Assigned(@com.fasterxml.jackson.annotation.JsonUnwrapped Assessment assessment,
+                           SessionStatus attemptStatus, int attemptsUsed, Instant attemptDeadline) {}
+
+    public List<Assigned> listAssigned(String studentEmail) {
         User student = getStudent(studentEmail);
         List<Batch> myBatches = batchRepository.findByStudentIdsContaining(student.getId());
+        Map<String, AssessmentSession> latest = new HashMap<>();
+        for (AssessmentSession session : sessionRepository.findByStudentId(student.getId())) {
+            latest.merge(session.getAssessmentId(), session,
+                    (a, b) -> a.getAttemptNumber() > b.getAttemptNumber() ? a : b);
+        }
         return myBatches.stream()
                 .flatMap(b -> assessmentRepository.findByBatchIdAndStatus(b.getId(), AssessmentStatus.PUBLISHED).stream())
+                .map(a -> {
+                    AssessmentSession s = latest.get(a.getId());
+                    if (s == null) return new Assigned(a, null, 0, null);
+                    Instant deadline = s.getStartedAt().plus(Duration.ofMinutes(a.getDurationMinutes()));
+                    return new Assigned(a, s.getStatus(), s.getAttemptNumber(), deadline);
+                })
                 .toList();
     }
 
