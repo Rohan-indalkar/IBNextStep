@@ -1,0 +1,48 @@
+name: Verify IBNextStep
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint && npm run build && node --test scripts/similarity.test.mjs
+      - run: npm install --no-save --package-lock=false playwright-core@1.56.1
+      - run: |
+          export CHROME_PATH=$(which google-chrome)
+          LEARNING=1 node scripts/browser.cjs
+          ASSESSMENTS=1 node scripts/browser.cjs
+          node scripts/browser.cjs
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ib_test
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - working-directory: backend
+        env:
+          MYSQL_USER: root
+          MYSQL_PASSWORD: ci-only-password
+          MYSQL_URL: jdbc:mysql://127.0.0.1:3306/ib_test?useSSL=false&allowPublicKeyRetrieval=true
+          MENTOR_LIVE: 'false'
+        run: APP_JWT_SECRET=$(openssl rand -hex 48) mvn -B test
