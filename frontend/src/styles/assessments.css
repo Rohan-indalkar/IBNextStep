@@ -145,3 +145,43 @@
     top: 74px;
   }
 }
+
+.examGuard:fullscreen {
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 20px;
+  overflow: auto;
+}
+.guardBar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex-wrap: wrap;
+  box-shadow: var(--elevation);
+}
+.guardBar video {
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #12192b;
+  transform: scaleX(-1);
+}
+.guardBar b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.guardLocked {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+body:has(.examGuard) .mentor-launch {
+  display: none;
+}
+.examGuard .codeLab {
+  user-select: none;
+}
+.examGuard .editorPane {
+  user-select: text;
+}

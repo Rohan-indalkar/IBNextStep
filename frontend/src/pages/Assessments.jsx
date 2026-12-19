@@ -4,7 +4,9 @@ import { Plus, Sparkles, Code2, ArrowLeft } from 'lucide-react';
 import api from '../api/axiosInstance';
 import { Loading } from '../components/Loading';
 import Records from '../components/Records';
-import CodingAttempt from './CodingAttempt';
+import SecureAttempt from './SecureAttempt';
+import { mobileDevice } from './mobileDevice';
+import IntegrityReport from './trainer/IntegrityReport';
 import QuestionEditor, { Generator, QuestionView, Languages } from './trainer/QuestionEditor';
 import '../styles/assessments.css';
 
@@ -140,6 +142,7 @@ function Submissions({ report, questions }) {
           <span>Average {Number(stats.averageScore).toFixed(1)}</span>
         </div>
       )}
+      {sessions.length > 0 && <IntegrityReport report={report} questions={questions} who={who} />}
       {sessions.map((s) => (
         <div className="panel row" key={s.id}>
           <strong>{who(s.studentId)}</strong> Attempt {s.attemptNumber} &middot; {s.status} &middot;{' '}
@@ -179,8 +182,7 @@ export default function Assessments({ trainer }) {
     [item, select] = useState(null),
     [questions, setQuestions] = useState([]);
   const [initial, prepare] = useState([]),
-    [report, setReport] = useState(null),
-    [session, start] = useState(null);
+    [report, setReport] = useState(null);
   const [error, fail] = useState(''),
     [busy, setBusy] = useState(''),
     [notice, note] = useState('');
@@ -321,17 +323,19 @@ export default function Assessments({ trainer }) {
       go('results');
       return;
     }
-    const [rows, sessions, stats, group] = await Promise.all([
+    const [rows, sessions, stats, group, events] = await Promise.all([
       get(path + '/submissions'),
       get(path + '/sessions'),
       get(path + '/analytics').catch(() => null),
       get('/trainer/student-evaluations/batch/' + a.batchId).catch(() => null),
+      get(path + '/warnings').catch(() => null),
     ]);
     setReport({
       rows: rows.filter((r) => !r.runOnly),
       sessions,
       stats,
       students: group?.students || [],
+      events,
     });
     go('results');
   }
@@ -466,22 +470,23 @@ export default function Assessments({ trainer }) {
                   <div className="row">
                     <button
                       className="primary"
-                      disabled={now < Date.parse(a.startTime) || now >= Date.parse(a.endTime)}
-                      onClick={() =>
-                        run('Opening editor', async () => {
-                          if (!confirm('Start or resume this timed assessment?')) return;
-                          const res = await api.post(root + '/' + a.id + '/start');
-                          select(a);
-                          start(res.data.data);
-                          go('attempt');
-                        })
+                      disabled={
+                        mobileDevice() ||
+                        now < Date.parse(a.startTime) ||
+                        now >= Date.parse(a.endTime)
                       }
+                      onClick={() => {
+                        select(a);
+                        go('attempt');
+                      }}
                     >
-                      {now < Date.parse(a.startTime)
-                        ? 'Opens ' + date(a.startTime)
-                        : now >= Date.parse(a.endTime)
-                          ? 'Closed'
-                          : 'Start or resume'}
+                      {mobileDevice()
+                        ? 'Laptop or desktop required'
+                        : now < Date.parse(a.startTime)
+                          ? 'Opens ' + date(a.startTime)
+                          : now >= Date.parse(a.endTime)
+                            ? 'Closed'
+                            : 'Start or resume'}
                     </button>
                     <button
                       className="secondary"
@@ -672,7 +677,13 @@ export default function Assessments({ trainer }) {
         )}
       </fieldset>
       {screen === 'attempt' && (
-        <CodingAttempt assessment={item} session={session} onDone={() => go('list')} />
+        <SecureAttempt
+          assessment={item}
+          onDone={() => {
+            go('list');
+            run('Loading assessments', () => list(page));
+          }}
+        />
       )}
     </div>
   );

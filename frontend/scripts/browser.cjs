@@ -8,7 +8,7 @@ const server = http.createServer((req, res) => {
     return res.end();
   res.setHeader(
     'Content-Type',
-    { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(file)] ||
+    { '.wasm':'application/wasm','.tflite':'application/octet-stream', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(file)] ||
       'text/html',
   );
   res.end(fs.readFileSync(fs.existsSync(file) && fs.statSync(file).isFile() ? file : 'dist/index.html'));

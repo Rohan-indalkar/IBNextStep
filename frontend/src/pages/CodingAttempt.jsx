@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import api from '../api/axiosInstance';
 import Records from '../components/Records';
 
-export default function CodingAttempt({ session, assessment, onDone }) {
+export default function CodingAttempt({ session, assessment, onDone, onFinish }) {
   const [width, resize] = useState(38);
   const root = '/student/assessments/' + encodeURIComponent(session.assessmentId);
   const [index, move] = useState(session.currentQuestionIndex || 0),
@@ -59,7 +59,10 @@ export default function CodingAttempt({ session, assessment, onDone }) {
             ? await api.post(root + '/complete')
             : await api.post(path + '/' + action, { language: draft.language, code: draft.code });
         setResult(res.data.data ?? res.data.message);
-        if (action === 'complete') finish(true);
+        if (action === 'complete') {
+          finish(true);
+          onFinish?.();
+        }
       }
     } catch (e) {
       fail(e.message);

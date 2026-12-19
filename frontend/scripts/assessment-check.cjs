@@ -4,6 +4,7 @@ module.exports = async function checkAssessment(page, url) {
     questions = [],
     copy = [],
     published = false;
+  const warnings = [];
   const handler = async (r) => {
     const req = r.request(),
       path = new URL(req.url()).pathname.replace('/api', '');
@@ -49,7 +50,32 @@ module.exports = async function checkAssessment(page, url) {
       return reply(assessment);
     }
     if (path === '/student/assessments') return reply(published ? [assessment] : []);
-    if (path.endsWith('/start')) return reply({ assessmentId: 'a1', drafts: {} });
+    if (path.endsWith('/start'))
+      return reply({ assessmentId: 'a1', startedAt: new Date().toISOString(), drafts: {} });
+    if (path.endsWith('/sessions'))
+      return reply([
+        {
+          id: 'session1',
+          studentId: 'test',
+          attemptNumber: 1,
+          needsReview: true,
+          status: 'AUTO_SUBMITTED_VIOLATION',
+          cheatingScore: 25,
+        },
+      ]);
+    if (path.endsWith('/warnings'))
+      return reply(
+        warnings.map((type, id) => ({
+          id,
+          type,
+          sessionId: 'session1',
+          occurredAt: new Date().toISOString(),
+        })),
+      );
+    if (path.endsWith('/warning')) {
+      warnings.push(body.type);
+      return reply({ strikes: warnings.length, autoSubmitted: warnings.length >= 3 });
+    }
     if (path.endsWith('/questions/q1')) {
       if (req.method() === 'PUT') Object.assign(questions[0], body);
       if (req.method() === 'DELETE') questions.shift();
@@ -120,12 +146,58 @@ module.exports = async function checkAssessment(page, url) {
     await click('Publish and notify students');
     await page.getByText('Published to the selected batch.').waitFor();
     assert(published);
+    await page.addInitScript(() => {
+      if (!location.pathname.startsWith('/student/')) return;
+      Object.defineProperty(navigator, 'userAgentData', { value: { mobile: innerWidth < 700 } });
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        setInterval(() => ctx.fillRect(0, 0, 200, 200), 100);
+        return canvas.captureStream(10);
+      };
+    });
     await page.goto(url + '/student/work/assessments');
+    await page.getByText('Laptop or desktop required').waitFor();
+    await page.setViewportSize({ width: 1366, height: 860 });
+    await page.reload();
+    page.setDefaultTimeout(22000);
+    const vision = require('fs')
+      .readdirSync('dist/assets')
+      .find((x) => x.startsWith('vision_bundle-') && x.endsWith('.js'));
+    await page.evaluate(async (file) => {
+      const m = await import('/assets/' + file);
+      const detector = m.FaceDetector || Object.values(m).find((x) => x?.prototype?.detectForVideo);
+      const original = detector.prototype.detectForVideo;
+      detector.prototype.detectForVideo = function (...args) {
+        const result = original.apply(this, args);
+        return window.simulateFace ? { detections: [{}] } : result;
+      };
+    }, vision);
     await click('Start or resume');
+    await click('Enable camera');
+    await page.getByText('Face out of view').waitFor();
+    await page.evaluate(() => (window.simulateFace = true));
+    await click('Enter fullscreen and start');
     await page.locator('.monaco-editor').first().waitFor();
+    await page.evaluate(() => (window.simulateFace = false));
+    await page.getByText(/Editing paused/).waitFor();
+    await page.evaluate(() => (window.simulateFace = true));
+    await page.getByText(/Editing paused/).waitFor({ state: 'hidden' });
+    await page.keyboard.press('Control+v');
+    await page.getByText('Warnings 1/3').waitFor();
+    await page.keyboard.press('Control+c');
+    await page.getByText('Warnings 2/3').waitFor();
+    await page.evaluate(() => document.exitFullscreen());
+    await page.getByText('Automatically submitted after three violations.').waitFor();
+    assert.deepEqual(warnings, ['PASTE_ATTEMPT', 'COPY_ATTEMPT', 'FULLSCREEN_EXIT']);
+    console.log(
+      'Mobile restriction, local face detector on blank video, simulated face, fullscreen and warnings passed',
+    );
     await page.goto(url + '/trainer/work/assessments');
     await click('View assessment');
     await click('View submissions');
+    await page.getByText(/Review requested/).click();
+    await page.getByText(/FULLSCREEN EXIT/).waitFor();
     await page
       .getByText(/ACCEPTED/)
       .first()
