@@ -1,0 +1,147 @@
+.examStudio .examBody {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.examStudio > .row {
+  justify-content: space-between;
+}
+.examStudio .panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.examBody .stack {
+  gap: 14px;
+}
+.examBody :is(h2, h3, p) {
+  margin: 0;
+}
+.examBody h2 {
+  font-size: 1.22rem;
+}
+.examBody small {
+  font-size: 0.88rem;
+  color: var(--sub);
+}
+.examBody p,
+.examBody pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.examBody pre {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--canvas);
+  overflow: auto;
+}
+.examBody .row {
+  gap: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.examStudio .examBody button {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 42px;
+}
+.examStudio .examBody .examDanger {
+  color: var(--active);
+}
+.examStudio button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.examBody label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.examBody :is(input:not([type='checkbox']), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--stroke);
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 400;
+}
+.examBody textarea {
+  resize: vertical;
+}
+.examGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.examCase,
+.examLanguages {
+  border: 1px solid var(--stroke);
+  padding: 14px;
+  border-radius: 14px;
+  min-width: 0;
+  background: var(--canvas);
+}
+.examCase .examGrid {
+  margin-top: 10px;
+}
+.examLanguages {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.examLanguages label,
+.examCase .row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.examBody input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--action);
+}
+.examStatus {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  background: var(--highlight);
+  color: var(--active);
+}
+.examStatus.PUBLISHED {
+  background: #d6f8ec;
+  color: #07513b;
+}
+.examStudio .examNotice {
+  position: sticky;
+  top: 84px;
+  z-index: 4;
+  border: 1px solid var(--stroke);
+  padding: 14px;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: var(--elevation);
+}
+.examStudio [role='alert'] {
+  color: var(--active);
+}
+@media (max-width: 600px) {
+  .examBody .row > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .examStudio .examBody form > button {
+    width: 100%;
+    justify-content: center;
+  }
+  .examStudio .examNotice {
+    top: 74px;
+  }
+}

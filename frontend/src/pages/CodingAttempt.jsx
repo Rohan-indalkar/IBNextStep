@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import api from '../api/axiosInstance';
 import Records from '../components/Records';
 
-export default function CodingAttempt({ session, assessment }) {
+export default function CodingAttempt({ session, assessment, onDone }) {
   const [width, resize] = useState(38);
   const root = '/student/assessments/' + encodeURIComponent(session.assessmentId);
   const [index, move] = useState(session.currentQuestionIndex || 0),
@@ -67,7 +67,18 @@ export default function CodingAttempt({ session, assessment }) {
       wait(false);
     }
   }
-  if (done) return <Records data={result} />;
+  if (done)
+    return (
+      <div className="panel stack">
+        <h2>Assessment completed</h2>
+        <Records data={result} />
+        {onDone && (
+          <button className="secondary" onClick={onDone}>
+            All assessments
+          </button>
+        )}
+      </div>
+    );
   if (!id) return <Records data={session} />;
   return (
     <div className="stack">

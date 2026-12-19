@@ -1,0 +1,148 @@
+const assert = require('node:assert/strict');
+module.exports = async function checkAssessment(page, url) {
+  let assessment,
+    questions = [],
+    copy = [],
+    published = false;
+  const handler = async (r) => {
+    const req = r.request(),
+      path = new URL(req.url()).pathname.replace('/api', '');
+    const reply = (data) =>
+      r.fulfill({ json: { success: true, data }, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (req.method() === 'OPTIONS') return r.fallback();
+    if (path === '/trainer/batches/mine') return reply([{ id: 'b1', name: 'Practice batch' }]);
+    if (!path.includes('/assessments')) return r.fallback();
+    const body = req.postData() ? req.postDataJSON() : null;
+    if (path === '/trainer/assessments') {
+      if (body) {
+        assessment = { ...body, id: 'a1', status: 'DRAFT', questionIds: [] };
+        return reply(assessment);
+      }
+      return reply({ content: assessment ? [assessment] : [], totalPages: 1 });
+    }
+    if (path.endsWith('/a2/questions')) return reply(copy);
+    if (path.endsWith('/a2/questions/q1')) {
+      copy.shift();
+      return reply(null);
+    }
+    if (path.endsWith('/questions/generate'))
+      return reply([
+        {
+          title: 'AI double',
+          problemStatement: 'Double n',
+          marks: 10,
+          allowedLanguages: ['JAVA'],
+          publicTestCases: [{ input: '2', expectedOutput: '4' }],
+          hiddenTestCases: [{ input: '3', expectedOutput: '6' }],
+        },
+      ]);
+    if (path.endsWith('/questions/ai') || path.endsWith('/a1/questions')) {
+      if (body)
+        for (const q of [body].flat()) questions.push({ ...q, id: 'q' + (questions.length + 1) });
+      assessment.questionIds = questions.map((q) => q.id);
+      return reply(questions);
+    }
+    if (path.endsWith('/test-cases')) return reply(questions[0].publicTestCases);
+    if (path.endsWith('/publish')) {
+      published = true;
+      assessment.status = 'PUBLISHED';
+      return reply(assessment);
+    }
+    if (path === '/student/assessments') return reply(published ? [assessment] : []);
+    if (path.endsWith('/start')) return reply({ assessmentId: 'a1', drafts: {} });
+    if (path.endsWith('/questions/q1')) {
+      if (req.method() === 'PUT') Object.assign(questions[0], body);
+      if (req.method() === 'DELETE') questions.shift();
+      return reply(questions[0]);
+    }
+    if (path.endsWith('/duplicate')) {
+      copy = structuredClone(questions);
+      return reply({ ...assessment, id: 'a2', status: 'DRAFT' });
+    }
+    if (path.endsWith('/a2')) return reply({ ...assessment, id: 'a2', status: 'DRAFT' });
+    if (path.endsWith('/archive')) {
+      assessment.status = 'ARCHIVED';
+      return reply(assessment);
+    }
+    if (path.endsWith('/submissions'))
+      return reply([
+        {
+          id: 's',
+          studentId: 'test',
+          questionId: 'q1',
+          code: 'print(42)',
+          status: 'ACCEPTED',
+          marksAwarded: 10,
+        },
+      ]);
+    if (path.endsWith('/a1')) {
+      if (body) Object.assign(assessment, body);
+      return reply(assessment);
+    }
+    return reply([]);
+  };
+  await page.route('**/api/**', handler);
+  const click = (name) => page.getByRole('button', { name, exact: true }).first().click();
+  const fill = (name, value) => page.getByLabel(name, { exact: true }).fill(value);
+  const accept = (d) => d.accept();
+  page.on('dialog', accept);
+  try {
+    await page.setViewportSize({ width: 375, height: 830 });
+    await page.goto(url + '/trainer/work/assessments');
+    await click('New assessment');
+    await fill('Assessment title', 'Test quiz');
+    await page.locator('[name=batchId]').selectOption('b1');
+    await click('Create draft and add questions');
+    await click('Write question');
+    await fill('Question title', 'Triple');
+    await fill('Problem statement', 'Triple a number');
+    await fill('Test input', '4');
+    await fill('Expected output', '12');
+    await click('Save question');
+    await click('Edit details');
+    await fill('Assessment title', 'New title');
+    await click('Save changes');
+    await page.getByText('New title').waitFor();
+    await click('Edit question');
+    await fill('Question title', 'Triple number');
+    await click('Save question');
+    await page.getByText('1. Triple number').waitFor();
+    await click('Generate with AI');
+    await fill('Topic', 'Arithmetic');
+    await click('Generate questions');
+    await fill('Question title', 'Reviewed double');
+    await click('Save 1 to draft');
+    await page.getByText('2. Reviewed double').waitFor();
+    assert.equal(questions[1].hiddenTestCases[0].expectedOutput, '6');
+    assert.equal(questions[0].publicTestCases[0].expectedOutput, '12');
+    assert(!published);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await click('Publish and notify students');
+    await page.getByText('Published to the selected batch.').waitFor();
+    assert(published);
+    await page.goto(url + '/student/work/assessments');
+    await click('Start or resume');
+    await page.locator('.monaco-editor').first().waitFor();
+    await page.goto(url + '/trainer/work/assessments');
+    await click('View assessment');
+    await click('View submissions');
+    await page
+      .getByText(/ACCEPTED/)
+      .first()
+      .click();
+    await page.getByText('print(42)').waitFor();
+    await click('Back to assessment');
+    await click('Duplicate');
+    await click('Delete question');
+    await page.getByText('1. Reviewed double').waitFor();
+    await click('Delete draft');
+    await page.getByText('Draft deleted.').waitFor();
+    await click('Archive');
+    await page.getByText('Assessment archived.').waitFor();
+    console.log('Edit, delete, duplicate, archive and submissions passed');
+    console.log('Manual question, AI review, tests, publication and student editor passed');
+  } finally {
+    page.off('dialog', accept);
+    await page.unroute('**/api/**', handler);
+  }
+};

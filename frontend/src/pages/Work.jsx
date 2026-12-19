@@ -9,7 +9,7 @@ import { available, execute, shape, schema, missing } from '../api/operations';
 import { title } from '../utils/title';
 import Fields from '../components/Fields';
 import Records from '../components/Records';
-import CodingAttempt from './CodingAttempt';
+import Assessments from './Assessments';
 import AssignmentDetail from './student/AssignmentDetail';
 import StudentQuizzes from './StudentQuizzes';
 import Resume from './Resume';
@@ -105,8 +105,7 @@ export function Work({ group, role, only, initial = EMPTY }) {
     [result, setResult] = useState(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const request = useRef(0),
-    selected = useRef(null);
+  const request = useRef(0);
   const run = useCallback(
     async (action, values) => {
       const n = ++request.current;
@@ -141,7 +140,6 @@ export function Work({ group, role, only, initial = EMPTY }) {
   function choose(next, record = {}) {
     if (dirty.current && !confirm('Discard your unsaved changes?')) return;
     dirty.current = false;
-    selected.current = record;
     const values = {};
     for (const p of next.params) if (record[p.name] != null) values[p.name] = record[p.name];
     if (next.path.includes('{id}'))
@@ -318,11 +316,6 @@ export function Work({ group, role, only, initial = EMPTY }) {
           <section className="panel stack" aria-live="polite">
             {data == null ? (
               <p>{result.message || 'Done'}</p>
-            ) : op.path === '/student/assessments/{id}/start' ? (
-              <CodingAttempt
-                session={data}
-                assessment={selected.current?.id === args.id ? selected.current : null}
-              />
             ) : op.path === '/student/assignments/{id}' ? (
               <AssignmentDetail assignment={data} />
             ) : (
@@ -373,6 +366,8 @@ export default function Module() {
     { pathname } = useLocation();
   if (['auth', 'push', 'profile', 'health', 'dashboard', 'options'].includes(group))
     return <Navigate to="/access-denied" replace />;
+  if (group === 'assessments' && ['TRAINER','STUDENT'].includes(role))
+    return <Assessments key={pathname} trainer={role === 'TRAINER'} />;
   if (group === 'quizzes' && role === 'STUDENT') return <StudentQuizzes />;
   if (group === 'resume' && role === 'STUDENT') return <Resume />;
   if (role === 'TRAINER' && ['attendance', 'student-evaluations'].includes(group))
