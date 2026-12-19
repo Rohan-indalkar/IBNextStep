@@ -24,6 +24,15 @@ public class StudentResultsController {
 
     private final QuizResultRepository resultRepository;
     private final UserRepository userRepository;
+    private final com.infobeans.ibnextstep.studentevaluation.StudentMetricsService metrics;
+
+    @GetMapping("/progress")
+    public ApiResponse<Object> progress(Authentication auth) {
+        var student = userRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Student account not found"));
+        if (student.getRole() != Role.STUDENT) throw new BadRequestException("Student access only");
+        return ApiResponse.success((Object) metrics.computeRawMetrics(student.getId()));
+    }
 
     @GetMapping
     public ApiResponse<List<QuizResult>> myResults(Authentication auth) {

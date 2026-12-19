@@ -67,12 +67,10 @@ public class StudentMetricsService {
                 bestMarksByQuestion.merge(s.getQuestionId(), s.getMarksAwarded(), Math::max);
             }
             List<Double> percentages = new ArrayList<>();
-            for (Map.Entry<String, Double> entry : bestMarksByQuestion.entrySet()) {
-                codingQuestionRepository.findById(entry.getKey()).ifPresent(question -> {
-                    if (question.getMarks() > 0) {
-                        percentages.add(entry.getValue() * 100.0 / question.getMarks());
-                    }
-                });
+            for (var question : codingQuestionRepository.findAllById(bestMarksByQuestion.keySet())) {
+                if (question.getMarks() > 0) {
+                    percentages.add(bestMarksByQuestion.get(question.getId()) * 100.0 / question.getMarks());
+                }
             }
             if (!percentages.isEmpty()) {
                 builder.avgCodingPercentage(round(percentages.stream().mapToDouble(Double::doubleValue).average().orElse(0)));

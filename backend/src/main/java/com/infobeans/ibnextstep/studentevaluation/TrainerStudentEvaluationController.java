@@ -35,6 +35,18 @@ public class TrainerStudentEvaluationController {
 
     private final StudentEvaluationService studentEvaluationService;
     private final EvaluationExportService evaluationExportService;
+    private final com.infobeans.ibnextstep.quiz.ai.GeminiClient gemini;
+
+    @org.springframework.web.bind.annotation.PostMapping("/metrics/{studentId}/summary")
+    public ApiResponse<String> summary(Authentication authentication, @PathVariable String studentId) {
+        var m = studentEvaluationService.getMetrics(authentication.getName(), studentId);
+        String prompt = "Write a coaching note under 70 words for the trainer. Plain text only. "
+                + "Give one strength and one specific practice activity. Omit missing (null) scores. "
+                + "Do not make eligibility or hiring decisions. Attendance percent " + m.getAttendancePercentage()
+                + ", quiz percent " + m.getAvgQuizPercentage() + ", coding percent " + m.getAvgCodingPercentage()
+                + ", mock interview rating " + m.getAvgMockInterviewRating();
+        return ApiResponse.success("Draft for trainer review", gemini.generate(prompt));
+    }
 
     @GetMapping("/rubric")
     public ApiResponse<EvaluationRubricResponse> getRubric(Authentication authentication) {

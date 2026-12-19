@@ -114,6 +114,11 @@ public class TrainerAssessmentController {
         return ApiResponse.success("AI-generated questions saved", assessmentService.addAiGeneratedQuestions(auth.getName(), id, requests));
     }
 
+    @PutMapping("/{id}/question-order")
+    public ApiResponse<Assessment> reorder(@PathVariable String id, @RequestBody List<String> ids, Authentication auth) {
+        return ApiResponse.success(assessmentService.reorder(auth.getName(),id,ids));
+    }
+
     @PostMapping("/{id}/questions/{questionId}/regenerate")
     public ApiResponse<CodingQuestion> regenerateQuestion(@PathVariable String id, @PathVariable String questionId,
                                                             @Valid @RequestBody GenerateQuestionsRequest request, Authentication auth) {

@@ -2,6 +2,10 @@ package com.infobeans.ibnextstep.config;
 
 
 import lombok.RequiredArgsConstructor;
+import com.infobeans.ibnextstep.security.JwtUtil;
+import org.springframework.messaging.*;
+import org.springframework.messaging.support.*;
+import org.springframework.messaging.simp.stomp.*;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -33,6 +37,33 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private String[] allowedOrigins;
 
 
+    private final JwtUtil jwt;
+    @Override
+    public void configureClientInboundChannel(org.springframework.messaging.simp.config.ChannelRegistration registration) {
+        registration.interceptors(new ChannelInterceptor() {
+            @Override public Message<?> preSend(Message<?> message, MessageChannel channel) {
+                var headers = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+                if (headers == null) return null;
+                var command = headers.getCommand();
+                if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
+                    if (headers.getUser() == null) {
+                        String auth = headers.getFirstNativeHeader("Authorization");
+                        if (auth == null || !auth.startsWith("Bearer ")) throw new IllegalArgumentException("Authentication required");
+                        String email = jwt.extractSubject(auth.substring(7));
+                        if (email == null || email.isBlank()) throw new IllegalArgumentException("Authentication required");
+                        headers.setUser(() -> email);
+                    }
+                } else if (command == StompCommand.SUBSCRIBE) {
+                    if (headers.getUser() == null || !"/user/queue/notifications".equals(headers.getDestination()))
+                        throw new IllegalArgumentException("Invalid subscription");
+                } else if (command != null && command != StompCommand.DISCONNECT && command != StompCommand.UNSUBSCRIBE) {
+                    throw new IllegalArgumentException("Read-only channel");
+                }
+                return message;
+            }
+        });
+    }
+
     private final JwtHandshakeInterceptor jwtHandshakeInterceptor;
 
     @Override
@@ -47,6 +78,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        registry.addEndpoint("/ws/live").setAllowedOrigins(allowedOrigins);
         registry.addEndpoint("/ws")
                 .setHandshakeHandler(new UserHandshakeHandler())
                 .addInterceptors(jwtHandshakeInterceptor)

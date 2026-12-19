@@ -272,11 +272,26 @@ public class TrainerAssessmentService {
     }
 
     /** "Regenerate" one question via AI, keeping its position in the assessment. */
+    @org.springframework.transaction.annotation.Transactional
+    public Assessment reorder(String trainerEmail, String assessmentId, List<String> ids) {
+        Assessment draft = getOwnedDraftAssessment(trainerEmail, assessmentId);
+        var questions = questionRepository.findByAssessmentIdOrderByOrderAsc(assessmentId);
+        var expected = questions.stream().map(CodingQuestion::getId).collect(java.util.stream.Collectors.toSet());
+        if (ids.size() != questions.size() || !expected.equals(new java.util.HashSet<>(ids)))
+            throw new com.infobeans.ibnextstep.common.exception.BadRequestException("Reload the draft before reordering.");
+        for (var question : questions) question.setOrder(ids.indexOf(question.getId()));
+        questionRepository.saveAll(questions);
+        draft.setQuestionIds(new java.util.ArrayList<>(ids));
+        return assessmentRepository.save(draft);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
     public CodingQuestion regenerateQuestion(String trainerEmail, String assessmentId, String questionId, GenerateQuestionsRequest regenRequest) {
         getOwnedDraftAssessment(trainerEmail, assessmentId);
         CodingQuestion existing = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Question not found: " + questionId));
 
+        if (!assessmentId.equals(existing.getAssessmentId())) throw new ResourceNotFoundException("Question not found");
         GenerateQuestionsRequest req = new GenerateQuestionsRequest();
         req.setTopic(regenRequest.getTopic() != null ? regenRequest.getTopic() : existing.getTitle());
         req.setLanguage(regenRequest.getLanguage());
@@ -288,6 +303,7 @@ public class TrainerAssessmentService {
 
         testCaseRepository.deleteAll(testCaseRepository.findByQuestionId(questionId));
 
+        existing.setAiGenerated(true);
         existing.setTitle(replacement.getTitle());
         existing.setProblemStatement(replacement.getProblemStatement());
         existing.setInputFormat(replacement.getInputFormat());

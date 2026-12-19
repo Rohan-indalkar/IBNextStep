@@ -30,6 +30,34 @@ public class HrApplicationController {
 
     private final PlacementApplicationService applicationService;
     private final UserRepository userRepository;
+    private final PlacementRepository placements;
+    private final com.infobeans.ibnextstep.resume.ResumeRepository resumes;
+    private final com.infobeans.ibnextstep.common.util.FileStorageService storage;
+    private final com.infobeans.ibnextstep.common.util.PdfTextExtractionService extractor;
+
+    public record SkillCoverage(java.util.List<String> matched, java.util.List<String> requirements) {}
+
+    private static boolean mentions(String text,String skill) {
+        return java.util.regex.Pattern.compile("(?i)(?<![a-z0-9])"+java.util.regex.Pattern.quote(skill)+"(?![a-z0-9])").matcher(text).find();
+    }
+
+    @GetMapping("/{id}/coverage")
+    public ApiResponse<SkillCoverage> coverage(@PathVariable String id) throws java.io.IOException {
+        var application = applicationService.getOne(id);
+        var job = placements.findById(application.getPlacementId()).orElseThrow();
+        String description = job.getTitle()+" "+job.getDescription();
+        var skills = java.util.List.of("Java","SQL","Python","C++","C#","JavaScript","TypeScript","React","Angular",
+                "Spring","Node.js","Docker","AWS","Azure","Kotlin","Excel","Power BI","Linux","Git","HTML","CSS","MySQL","PostgreSQL","REST")
+                .stream().filter(skill -> mentions(description,skill)).toList();
+        var resume = resumes.findByStudentId(application.getStudentId()).filter(r -> !r.getVersions().isEmpty())
+                .orElseThrow(() -> new ResourceNotFoundException("No resume available"));
+        var latest = resume.getVersions().get(resume.getVersions().size()-1);
+        try (var input = storage.loadAsResource(latest.getFilePath()).getInputStream()) {
+            String text = extractor.extractText(input,latest.getFileName());
+            if (text == null || text.isBlank()) throw new ResourceNotFoundException("No readable resume text");
+            return ApiResponse.success(new SkillCoverage(skills.stream().filter(skill -> mentions(text,skill)).toList(),skills));
+        }
+    }
 
     @GetMapping
     public ApiResponse<PagedResponse<PlacementApplicationResponse>> search(
