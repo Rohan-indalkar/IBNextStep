@@ -34,7 +34,8 @@ module.exports = async (page, url) => {
           files: [{ fileId: 'f', fileName: 'VeryLongName'.repeat(8) + '.pdf' }],
         },
       ],
-      'trainer/batches/mine': [{ id: 'b', name: 'Group A' }],
+      'trainer/batches/stats': { myBatches: 1, activeBatches: 1, totalStudents: 2 },
+      'trainer/batches/mine': [{ id: 'b', name: 'Group A', studentCount: 2 }],
       'trainer/attendance/batches/b/students': [
         { studentId: '1', firstName: 'A' },
         { studentId: '2', firstName: 'B' },
@@ -62,13 +63,16 @@ module.exports = async (page, url) => {
         route + ' overflow',
       );
     }
-    await page.goto(url + '/trainer/work/attendance');
-    await page
-      .locator('select')
-      .filter({ has: page.locator('option[value=b]') })
-      .first()
-      .selectOption('b');
-    await page.getByText('Load students', { exact: true }).click();
+    await page.goto(url + '/trainer/dashboard');
+    await page.locator('a.metricBar').first().click();
+    await page.locator('.registerRow').first().waitFor();
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      'register overflow',
+    );
+    await page.locator('.rollChoices .LATE').first().click();
+    await page.getByText('Undo', { exact: true }).click();
+    assert.equal(await page.locator('.register input:checked').count(), 0);
     await page.locator('.rollChoices .ABSENT').first().click();
     await page.getByText('Mark remaining present').click();
     saved = null;

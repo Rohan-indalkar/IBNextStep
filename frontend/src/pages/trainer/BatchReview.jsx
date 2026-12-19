@@ -1,3 +1,4 @@
+import RollSheet from './RollSheet';
 import { SearchChoices } from '../../components/NamePicker';
 import { useEffect, useState, useContext } from 'react';
 import { ToastContext } from '../../context/alerts';
@@ -6,7 +7,9 @@ import Records from '../../components/Records';
 const root = '/trainer/student-evaluations/';
 const get = async (path) => (await api.get(path)).data.data;
 export default function BatchReview({ attendance }) {
-  const [marks, setMarks] = useState({});
+  const [dirty, setDirty] = useState(false);
+  const [retry, reload] = useState(0);
+  const canChange = () => !dirty || window.confirm('Discard unsaved attendance changes?');
   const [batches, setBatches] = useState(null),
     [batch, setBatch] = useState(''),
     [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE')),
@@ -18,9 +21,33 @@ export default function BatchReview({ attendance }) {
   const { show } = useContext(ToastContext);
   useEffect(() => {
     get('/trainer/batches/mine')
-      .then(setBatches)
+      .then((list) => {
+        setBatches(list);
+        const id = new URLSearchParams(window.location.search).get('batch');
+        if (attendance)
+          setBatch(list.find((b) => b.id === id)?.id || (list.length === 1 ? list[0].id : ''));
+      })
       .catch((e) => fail(e.message));
-  }, []);
+  }, [attendance]);
+  useEffect(() => {
+    if (!attendance || !batch || !date) return;
+    let live = true;
+    wait(true);
+    fail('');
+    get('/trainer/attendance/batches/' + encodeURIComponent(batch) + '/students?date=' + date)
+      .then((list) => {
+        if (live) setStudents(list);
+      })
+      .catch((e) => {
+        if (live) fail(e.message);
+      })
+      .finally(() => {
+        if (live) wait(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attendance, batch, date, retry]);
   async function task(fn) {
     wait(true);
     fail('');
@@ -33,7 +60,7 @@ export default function BatchReview({ attendance }) {
     }
   }
   function clear() {
-    setMarks({});
+    setDirty(false);
     setStudents(null);
     setStudent(null);
     setSaved(null);
@@ -74,7 +101,9 @@ export default function BatchReview({ attendance }) {
           entries,
         });
         show('Attendance saved');
-        await load();
+        setDirty(false);
+        setStudents(null);
+        reload(retry + 1);
       } else {
         const { existing, row, rubric } = student;
         const override = form.get('override');
@@ -103,7 +132,8 @@ export default function BatchReview({ attendance }) {
         className="panel formGrid"
         onSubmit={(e) => {
           e.preventDefault();
-          task(load);
+          if (!attendance) task(load);
+          else if (error) reload(retry + 1);
         }}
       >
         <label>
@@ -113,6 +143,7 @@ export default function BatchReview({ attendance }) {
             disabled={busy}
             value={batch}
             onChange={(e) => {
+              if (!canChange()) return;
               clear();
               setBatch(e.target.value);
             }}
@@ -140,90 +171,44 @@ export default function BatchReview({ attendance }) {
               disabled={busy}
               value={date}
               onChange={(e) => {
+                if (!canChange()) return;
                 clear();
                 setDate(e.target.value);
               }}
             />
           </label>
         )}
-        <button className="primary wide" aria-busy={busy} disabled={!batch || busy}>
-          Load students
-        </button>
+        {(!attendance || error) && (
+          <button className="primary wide" aria-busy={busy} disabled={!batch || busy}>
+            {attendance ? 'Retry loading' : 'Load students'}
+          </button>
+        )}
       </form>
       {error && (
         <p className="error-text" role="alert">
           {error}
         </p>
       )}
+      {attendance && busy && (
+        <p role="status">{students ? 'Saving attendance...' : 'Loading students...'}</p>
+      )}
+      {attendance && !batch && batches?.length > 0 && (
+        <section className="panel stack">
+          <h2>Choose a class</h2>
+          <div className="pickClass">
+            {batches.map((b) => (
+              <button key={b.id} className="secondary" onClick={() => setBatch(b.id)}>
+                {b.name} <small>{b.studentCount} students</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {students?.length === 0 && <p className="empty">There are no students in this batch.</p>}
       {students?.length > 0 && (
         <form className="panel stack" onSubmit={send}>
           {attendance ? (
-            <>
-              <div className="row rollSummary">
-                {['PRESENT', 'ABSENT', 'LATE'].map((v) => (
-                  <strong key={v} className={'tone ' + v}>
-                    {students.filter((s) => (marks[s.studentId] || s.status) === v).length}{' '}
-                    {v.toLowerCase()}
-                  </strong>
-                ))}
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    setMarks(
-                      Object.fromEntries(
-                        students.map((s) => [
-                          s.studentId,
-                          marks[s.studentId] || s.status || 'PRESENT',
-                        ]),
-                      ),
-                    )
-                  }
-                >
-                  Mark remaining present
-                </button>
-              </div>
-              {students.map((s, i) => (
-                <fieldset className="formGrid collection" key={s.studentId}>
-                  <legend>
-                    {s.firstName} {s.lastName} · {s.email}
-                  </legend>
-                  <div className="rollChoices">
-                    {['PRESENT', 'ABSENT', 'LATE'].map((v) => (
-                      <label key={v}>
-                        <input
-                          type="radio"
-                          required
-                          name={'status' + i}
-                          value={v}
-                          checked={(marks[s.studentId] || s.status) === v}
-                          onChange={() => setMarks({ ...marks, [s.studentId]: v })}
-                        />
-                        <span className={v}>{v.toLowerCase()}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <label>
-                    Remarks
-                    <input name={'remarks' + i} defaultValue={s.remarks} />
-                  </label>
-                </fieldset>
-              ))}
-              <label>
-                Save mode
-                <select
-                  name="action"
-                  defaultValue={students.some((s) => s.status) ? 'edit' : 'mark'}
-                >
-                  <option value="mark">New attendance</option>
-                  <option value="edit">Correct existing attendance</option>
-                </select>
-              </label>
-              <button className="primary" disabled={busy}>
-                Save attendance
-              </button>
-            </>
+            <RollSheet students={students} busy={busy} onDirty={setDirty} dirty={dirty} />
           ) : (
             <>
               <SearchChoices

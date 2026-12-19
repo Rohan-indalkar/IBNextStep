@@ -5,6 +5,7 @@ import Highlights, { Count, MentorTip } from '../components/Highlights';
 import api from '../api/axiosInstance';
 import { title } from '../utils/title';
 import { Loading } from '../components/Loading';
+import MetricGraphs from '../components/MetricGraphs';
 import Records from '../components/Records';
 import * as icons from '../components/admin/icons';
 const config = {
@@ -88,6 +89,7 @@ export default function Overview() {
           );
         })}
       </div>
+      <MetricGraphs role={role} stats={stats} batches={batches} />
       <div className="split">
         <section className="panel stack">
           <h2>{title(feed)}</h2>
@@ -124,10 +126,12 @@ export default function Overview() {
           <p>Inbox unavailable</p>
         )}
       </section>
-      <details className="panel">
-        <summary>All dashboard metrics</summary>
-        <Records data={stats} />
-      </details>
+      {role !== 'TRAINER' && (
+        <details className="panel">
+          <summary>All dashboard metrics</summary>
+          <Records data={stats} />
+        </details>
+      )}
     </div>
   );
 }

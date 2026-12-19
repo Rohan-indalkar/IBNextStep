@@ -1,5 +1,6 @@
 import api from '../api/axiosInstance';
 import '../styles/learning.css';
+import '../styles/register.css';
 import InstallApp from '../components/InstallApp';
 import { MobileActions, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';

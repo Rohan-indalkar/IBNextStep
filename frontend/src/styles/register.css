@@ -1,0 +1,252 @@
+.workspace main :is(.stack, .panel, .row, .formGrid) > * {
+  min-width: 0;
+}
+.workspace main summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 5px;
+}
+.workspace main :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 68%, var(--ink));
+  outline-offset: 3px;
+}
+.workspace main :is(button, a).secondary {
+  white-space: normal;
+}
+.workspace main :is(.primary, .secondary):disabled {
+  cursor: not-allowed;
+}
+.workspace main .panel:has(> summary):not([open]) {
+  padding-block: 14px;
+}
+.workspace .chartBars,
+.workspace .registerRow,
+.workspace .identity,
+.workspace .metricBar {
+  min-width: 0;
+}
+.insight,
+.rollOverview,
+.pickClass,
+.rollFilters,
+.identity,
+.registerRow:not([hidden]),
+.batchRatio,
+.metricRing,
+.metricRing > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.insight,
+.rollOverview {
+  gap: clamp(18px, 4vw, 60px);
+  flex-wrap: wrap;
+}
+.chartBars,
+.rollOverview > .stack {
+  flex: 1 1 290px;
+}
+.batchRatio,
+.metricRing > div {
+  flex-direction: column;
+  justify-content: center;
+}
+.batchRatio {
+  margin-inline: auto;
+}
+.metricRing {
+  margin: auto;
+  justify-content: center;
+  width: 122px;
+  aspect-ratio: 1;
+  background: conic-gradient(#0aa58e var(--amount), var(--stroke) 0);
+  border-radius: 50%;
+}
+.metricRing > div {
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  gap: 3px;
+}
+.metricRing strong {
+  font-size: 1.1rem;
+}
+.metricRing small,
+.chartBars small,
+.identity small {
+  color: var(--muted);
+  display: block;
+}
+.metricBar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 6px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+a.metricBar:hover {
+  background: var(--canvas);
+}
+.metricBar i {
+  grid-column: 1/-1;
+  background: var(--stroke);
+  border-radius: 8px;
+  height: 9px;
+}
+.metricBar b {
+  display: block;
+  background: linear-gradient(90deg, #6554cc, #9988fa);
+  height: 100%;
+  border-radius: 8px;
+}
+.metricBar:nth-of-type(even) b {
+  background: linear-gradient(90deg, #087d79, #24c1a7);
+}
+.pickClass,
+.rollFilters {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.pickClass button {
+  flex: 1 1 170px;
+  padding: 22px;
+}
+.rollFilters button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  min-height: 38px;
+}
+.rollFilters :is(.ALL, .UNMARKED) {
+  background: var(--canvas);
+  color: var(--ink);
+  border-color: var(--stroke);
+}
+.rollFilters button[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.registerRow {
+  padding: 13px 0;
+  border-top: 1px solid var(--stroke);
+  flex-wrap: wrap;
+}
+.identity {
+  flex: 1 1 200px;
+  gap: 10px;
+}
+.identity > b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  color: #493397;
+  background: #eae6ff;
+}
+.registerRow:nth-child(even) .identity > b {
+  color: #075547;
+  background: #c9f6ea;
+}
+.identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.registerRow details {
+  min-width: 84px;
+}
+.registerRow details[open] {
+  flex: 1 1 100%;
+}
+.registerRow .rollChoices span {
+  cursor: pointer;
+  border-color: var(--stroke);
+  gap: 5px;
+}
+.registerRow .rollChoices input:checked + span {
+  border-color: currentColor;
+}
+.registerFooter {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px #10142112;
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metricBar b {
+    animation: growBar 0.35s ease-out;
+    transform-origin: left;
+  }
+  .registerRow .rollChoices span {
+    transition:
+      background-color 0.16s,
+      color 0.16s;
+  }
+}
+@keyframes growBar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 1024px) {
+  .registerFooter {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 690px) {
+  .workspace main .row {
+    flex-wrap: wrap;
+  }
+  .rollOverview .row,
+  .registerFooter {
+    gap: 8px;
+  }
+  .registerRow:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .registerRow .rollChoices {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .registerRow .rollChoices span {
+    justify-content: center;
+    width: 100%;
+    padding: 6px 3px;
+    font-size: 0.78rem;
+  }
+  .registerRow details[open] {
+    grid-column: 1/-1;
+  }
+  .registerRow details {
+    min-width: 0;
+  }
+  .registerFooter {
+    position: static;
+    font-size: 0.8rem;
+  }
+  .registerFooter button {
+    width: 100%;
+  }
+  .rollFilters button {
+    flex: 1 1 40%;
+  }
+}
+@media (max-width: 410px) {
+  .registerRow .rollChoices svg {
+    display: none;
+  }
+}
