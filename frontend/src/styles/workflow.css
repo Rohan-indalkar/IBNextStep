@@ -343,3 +343,98 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Interview filters are independent of the toolbar and never push its buttons down. */
+.interviewFilterToggle {
+  margin-inline-start: auto;
+}
+.interviewFilterToggle[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--brand) 7%, var(--paper));
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--stroke));
+}
+.interviewFilters {
+  container-type: inline-size;
+}
+.interviewFilterHeader,
+.interviewSummary > div,
+.interviewCriteria small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.interviewFilterHeader {
+  justify-content: space-between;
+}
+.interviewFilterHeader h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.interviewFilterHeader button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 8px;
+}
+.interviewSummary > div,
+.interviewFilters small {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.interviewSummary strong {
+  color: var(--ink);
+}
+.interviewFilterGrid,
+.interviewPeople,
+.interviewPair,
+.interviewCriteria {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.interviewFilterGrid {
+  gap: 22px;
+}
+.interviewCriteria .flowActions {
+  justify-content: flex-end;
+}
+.interviewFilters .namePicker {
+  padding: 0;
+  border: 0;
+}
+.interviewFilters .namePicker .pickResults {
+  max-height: 126px;
+}
+.interviewFilters .pickResults .option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.interviewFilters .option input[type='radio'] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+}
+.interviewFilters .error-text {
+  margin: 0;
+}
+@container (min-width: 33rem) {
+  .interviewPair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 52rem) {
+  .interviewFilterGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(33rem, 2fr);
+  }
+  .interviewPeople {
+    padding-inline-end: 22px;
+    border-inline-end: 1px solid var(--stroke);
+  }
+}

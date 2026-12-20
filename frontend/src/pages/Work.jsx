@@ -380,7 +380,7 @@ export default function Module() {
     (role === 'TRAINER' && ['assignments', 'mock-interviews', 'study-materials'].includes(group)) ||
     (role === 'HR' && ['placements', 'companies'].includes(group))
   )
-    return <Collection key={group + search} group={group} />;
+    return <Collection key={group === 'mock-interviews' ? group : group + search} group={group} />;
   if (group === 'resumes' && role === 'TRAINER') return <ResumeReviews key={search} item={item} />;
   if (group === 'quizzes' && role === 'TRAINER') return <QuizStudio />;
   if (group === 'notifications') return <Inbox role={role} />;

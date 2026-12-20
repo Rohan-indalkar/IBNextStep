@@ -28,7 +28,10 @@ server.listen(0, '127.0.0.1', async () => {
   });
   try {
     let n = 0;
-    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const page = await browser.newPage({
+      reducedMotion: 'reduce',
+      ...(process.env.INTERVIEWS ? { timezoneId: 'Asia/Kolkata' } : {}),
+    });
     page.on('pageerror', (e) => ((process.exitCode = 1), console.log('ERROR', page.url(), e.message)));
     await page.routeWebSocket('**/ws/live',ws=>ws.close());
     await page.route('**/*', (r) => {
@@ -129,6 +132,11 @@ server.listen(0, '127.0.0.1', async () => {
         localStorage.ibns_role = role;
       } else localStorage.clear();
     });
+    if(process.env.INTERVIEWS){
+      page.setDefaultTimeout(15000);
+      await require('./interview-check.cjs')(page,url);
+      return;
+    }
     if(process.env.WORKFLOWS){
       page.setDefaultTimeout(15000);
       await require('./workflow-check.cjs')(page,url);

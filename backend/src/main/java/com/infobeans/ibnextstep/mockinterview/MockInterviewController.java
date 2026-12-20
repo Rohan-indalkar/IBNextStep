@@ -2,6 +2,7 @@ package com.infobeans.ibnextstep.mockinterview;
 
 import com.infobeans.ibnextstep.common.ApiResponse;
 import com.infobeans.ibnextstep.common.PagedResponse;
+import com.infobeans.ibnextstep.common.exception.BadRequestException;
 import com.infobeans.ibnextstep.mockinterview.dto.CancelMockInterviewRequest;
 import com.infobeans.ibnextstep.mockinterview.dto.CreateMockInterviewRequest;
 import com.infobeans.ibnextstep.mockinterview.dto.MockInterviewAnalyticsResponse;
@@ -11,6 +12,8 @@ import com.infobeans.ibnextstep.mockinterview.dto.RescheduleMockInterviewRequest
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -74,6 +77,16 @@ public class MockInterviewController {
         return ApiResponse.success(mockInterviewService.getOne(authentication.getName(), id));
     }
 
+    // Binding errors occur before search() runs. Give stale clients a useful 400
+    // instead of treating local wall-clock times as server-local or UTC.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> invalidFilter(MethodArgumentTypeMismatchException ex) {
+        String message = Instant.class.equals(ex.getRequiredType())
+                ? "Choose a date and time with a time zone."
+                : "Choose a valid interview filter.";
+        return ResponseEntity.badRequest().body(ApiResponse.error(message));
+    }
+
     @GetMapping
     public ApiResponse<PagedResponse<MockInterviewResponse>> search(
             Authentication authentication,
@@ -86,6 +99,12 @@ public class MockInterviewController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
+        if (scheduledFrom != null && scheduledTo != null && scheduledTo.isBefore(scheduledFrom)) {
+            throw new BadRequestException("The end time must be on or after the start time.");
+        }
+        if (page < 0 || size < 1) {
+            throw new BadRequestException("Choose a valid page and page size.");
+        }
         MockInterviewSearchCriteria criteria = MockInterviewSearchCriteria.builder()
                 .batchId(batchId).studentId(studentId).interviewType(interviewType).status(status)
                 .scheduledFrom(scheduledFrom).scheduledTo(scheduledTo)

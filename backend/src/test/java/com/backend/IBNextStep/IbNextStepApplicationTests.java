@@ -12,6 +12,11 @@ import com.infobeans.ibnextstep.codingassessment.CodingDifficulty;
 import com.infobeans.ibnextstep.quiz.*;
 import com.infobeans.ibnextstep.batch.*;
 import com.infobeans.ibnextstep.placement.*;
+import com.infobeans.ibnextstep.mockinterview.InterviewType;
+import com.infobeans.ibnextstep.mockinterview.dto.CreateMockInterviewRequest;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -323,7 +328,7 @@ class IbNextStepApplicationTests {
     private static final String STUDENT = "learner@example.test";
 
     private Batch classroom() {
-        var teacher = users.save(User.builder().firstName("Test").lastName("Teacher").email(TRAINER)
+        var teacher = users.save(User.builder().firstName("Test").lastName("Teacher").email(TRAINER).password("unused")
                 .role(Role.TRAINER).trainerType(TrainerType.TECHNICAL).status(UserStatus.ACTIVE).build());
         var learner = users.save(User.builder().firstName("Test").lastName("Learner").email(STUDENT)
                 .role(Role.STUDENT).status(UserStatus.ACTIVE).build());
@@ -413,6 +418,57 @@ class IbNextStepApplicationTests {
         evaluations.submit(TRAINER,student,review);
         reload();
         assertThat(evaluations.getHistoryForStudent(student)).hasSize(1);
+    }
+
+    @Test @Transactional
+    void trainerInterviewFilterUsesInclusiveInstantsAndKeepsStudentScope() throws Exception {
+        var batch = classroom();
+        var student = batch.getStudentIds().get(0);
+        var request = new CreateMockInterviewRequest();
+        request.setBatchId(batch.getId());
+        request.setStudentIds(List.of(student));
+        request.setInterviewType(InterviewType.TECHNICAL);
+        // 08:42 to 11:42 in Asia/Kolkata. Include the endpoints and exclude their neighbours.
+        for (String time : List.of("03:11:59", "03:12:00", "06:12:00", "06:12:01")) {
+            request.setScheduledAt(Instant.parse("2026-12-20T" + time + "Z"));
+            interviews.create(TRAINER, request);
+        }
+        reload();
+        String token = jwt.generateToken(TRAINER, java.util.Map.of("role", "TRAINER"));
+        String path = "/api/trainer/mock-interviews";
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                        .param("batchId", batch.getId()).param("studentId", student)
+                        .param("interviewType", "TECHNICAL").param("status", "SCHEDULED")
+                        .param("scheduledFrom", "2026-12-20T03:12:00.000Z")
+                        .param("scheduledTo", "2026-12-20T06:12:00.000Z"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(2));
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                        .param("scheduledTo", "2026-12-20T08:42:00+05:30"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(2));
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                        .param("scheduledFrom", "2026-12-20T06:12:00Z"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(2));
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                        .param("studentId", "another-student"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(0));
+    }
+
+    @Test @Transactional
+    void invalidInterviewFiltersReturnHelpfulBadRequests() throws Exception {
+        classroom();
+        String token = jwt.generateToken(TRAINER, java.util.Map.of("role", "TRAINER"));
+        String path = "/api/trainer/mock-interviews";
+        for (String field : List.of("scheduledFrom", "scheduledTo")) {
+            mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                            .param(field, "2026-12-20T08:42"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Choose a date and time with a time zone."));
+        }
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)
+                        .param("scheduledFrom", "2026-12-20T06:12:00Z")
+                        .param("scheduledTo", "2026-12-20T03:12:00Z"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("The end time must be on or after the start time."));
     }
 
     @Test @Transactional

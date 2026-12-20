@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Building2, BriefcaseBusiness, ClipboardList, Video } from 'lucide-react';
-import { available, execute, missing, schema, shape } from '../api/operations';
+import {
+  BookOpen,
+  Building2,
+  BriefcaseBusiness,
+  ClipboardList,
+  Video,
+  SlidersHorizontal,
+  Plus,
+  ChartColumn,
+} from 'lucide-react';
+import { available, clean, execute, missing, schema, shape } from '../api/operations';
 import { Badge, Meter, DataState, Pager } from '../components/Flow';
 import { idFor, list, useAction, useData, when, words, downloadFile } from '../utils/workflow';
+import InterviewFilters from './trainer/InterviewFilters';
 import Fields from '../components/Fields';
 import { useAuth } from '../context/session';
 
@@ -305,6 +315,7 @@ function Details({ group, config, ops, row, open, refresh, back }) {
         <p>
           {[
             row.courseName,
+            row.batchName,
             row.companyName,
             row.topic,
             words(row.interviewType),
@@ -502,13 +513,30 @@ export default function Collection({ group }) {
     [stats, analyze] = useState(false),
     [note, say] = useState('');
   const root = '/' + role.toLowerCase() + '/' + group;
+  const search = Object.values(ops).find((op) => op.path === root && op.method === 'get');
+  const isInterview = group === 'mock-interviews';
+  const [filterOpen, toggleFilter] = useState(false);
+  const filterToggle = useRef(null);
+  const filterCount = Object.keys(filters).length;
+  const criteria = clean(filters, shape(search));
   const query = useData(
-    root + (item ? '/' + idFor(item) : '?' + new URLSearchParams({ page, size: 15, ...filters })),
+    root + (item ? '/' + idFor(item) : '?' + new URLSearchParams({ page, size: 15, ...criteria })),
   );
   const rows = list(query.data);
-  const search = Object.values(ops).find((op) => op.path === root && op.method === 'get');
+  const resultCount = query.data?.totalElements ?? rows.length;
+  function closeFilters() {
+    toggleFilter(false);
+    filterToggle.current?.focus();
+  }
+  function applyFilters(next) {
+    filter(next);
+    go(0);
+    closeFilters();
+    if (query.error) query.refresh();
+  }
   const keys = search.params.filter((k) => !['size', 'page'].includes(k.name));
   function open(id, title) {
+    toggleFilter(false);
     say('');
     show({ id, title });
     window.scrollTo(0, 0);
@@ -539,6 +567,7 @@ export default function Collection({ group }) {
               )
             }
           >
+            {isInterview && <Plus size={17} aria-hidden="true" />}
             {group === 'assignments'
               ? 'Write assignment'
               : group === 'study-materials'
@@ -550,12 +579,24 @@ export default function Collection({ group }) {
               Generate with AI
             </button>
           )}
-          {group === 'mock-interviews' && (
-            <button className="secondary" onClick={() => analyze(!stats)}>
-              Interview analytics
-            </button>
+          {isInterview && (
+            <>
+              <button className="secondary" aria-expanded={stats} onClick={() => analyze(!stats)}>
+                <ChartColumn size={17} aria-hidden="true" /> Interview analytics
+              </button>
+              <button
+                className="secondary interviewFilterToggle"
+                ref={filterToggle}
+                aria-expanded={filterOpen}
+                aria-controls={filterOpen ? 'interview-filters' : undefined}
+                onClick={() => toggleFilter((open) => !open)}
+              >
+                <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+                {filterCount > 0 && <Badge>{filterCount}</Badge>}
+              </button>
+            </>
           )}
-          {!!keys.length && (
+          {!isInterview && !!keys.length && (
             <details>
               <summary>Filter</summary>
               <Fields
@@ -582,6 +623,40 @@ export default function Collection({ group }) {
           )}
         </div>
       )}
+      {isInterview &&
+        !form &&
+        !item &&
+        (filterOpen ? (
+          <InterviewFilters
+            search={search}
+            applied={filters}
+            close={closeFilters}
+            apply={applyFilters}
+          />
+        ) : (
+          filterCount > 0 && (
+            <div className="flowLine interviewSummary">
+              <div role="status">
+                <strong>
+                  {query.loading
+                    ? 'Finding interviews…'
+                    : query.error
+                      ? 'Filtered interviews'
+                      : resultCount + (resultCount === 1 ? ' interview' : ' interviews')}
+                </strong>
+                {filters.interviewType && (
+                  <Badge>{filters.interviewType === 'HR' ? 'HR' : words(filters.interviewType)}</Badge>
+                )}
+                {filters.status && <Badge>{words(filters.status)}</Badge>}
+                {filters.scheduledFrom && <span>From {when(criteria.scheduledFrom)}</span>}
+                {filters.scheduledTo && <span>To {when(criteria.scheduledTo)}</span>}
+              </div>
+              <button className="link-btn" onClick={() => applyFilters({})}>
+                Clear filters
+              </button>
+            </div>
+          )
+        ))}
       {draft && (
         <ol className="flowSteps">
           {['Prepare draft', 'Review & preview', 'Publish or schedule', 'Track activity'].map((t, i) => (
@@ -649,6 +724,7 @@ export default function Collection({ group }) {
                     <p>
                       {[
                         r.courseName,
+                        r.batchName,
                         r.companyName,
                         words(r.interviewType),
                         r.industry,
@@ -681,7 +757,15 @@ export default function Collection({ group }) {
                   </article>
                 ))}
               </div>
-              {!rows.length && <p className="panel">No {config.label.toLowerCase()} in this view.</p>}
+              {!rows.length && (
+                <p className="panel">
+                  {isInterview
+                    ? filterCount
+                      ? 'No interviews match these filters. Try another date range or clear the filters.'
+                      : 'No mock interviews yet. Choose New interview to schedule one.'
+                    : 'No ' + config.label.toLowerCase() + ' in this view.'}
+                </p>
+              )}
               <Pager data={query.data} page={page} go={go} />
             </>
           )}
