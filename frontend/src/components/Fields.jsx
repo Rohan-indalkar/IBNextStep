@@ -52,7 +52,21 @@ export default function Fields({
     return <NamePicker {...{ role, op, name, value, change, required, scope }} />;
   }
   const s = schema(field) || {},
-    label = title(name),
+    label =
+      {
+        payload: 'Items',
+        batchIds: 'Batches',
+        studentIds: 'Students',
+        eligibility: 'Campus eligibility requirements',
+        minAttendancePercentage: 'Minimum attendance (%)',
+        minQuizPercentage: 'Minimum quiz score (%)',
+        minCodingPercentage: 'Minimum coding score (%)',
+        minMockInterviewRating: 'Minimum mock interview (out of 10)',
+        minStudentEvaluationScore: 'Minimum evaluation (out of 10)',
+        requireResumeApproved: 'Require approved resume',
+        scores: 'Skill ratings',
+        scheduledAt: 'Date and time (local)',
+      }[name] || title(name),
     list = s.type === 'array',
     file = (list ? s.items : s)?.format === 'binary';
   if (s.properties)
@@ -61,6 +75,13 @@ export default function Fields({
         {name && !['payload', 'data'].includes(name) && <legend>{label}</legend>}
         {Object.entries(s.properties)
           .filter(([key]) => scope.nested || !['page', 'size'].includes(key))
+          .filter(([key]) => !scope.draft || !['publishOption', 'scheduledAt'].includes(key))
+          .filter(
+            ([key]) =>
+              op?.group !== 'placements' ||
+              ((key !== 'eligibility' || value?.type !== 'OFF_CAMPUS') &&
+                (key !== 'externalApplyLink' || value?.type !== 'CAMPUS')),
+          )
           .sort(([a], [b]) => Number(b === 'batchId') - Number(a === 'batchId'))
           .map(([key, v]) => (
             <Fields
@@ -82,6 +103,10 @@ export default function Fields({
                 if (role === 'TRAINER' && key === 'courseId' && value?.courseId !== x) {
                   delete updated.batchId;
                   delete updated.batchIds;
+                }
+                if (key === 'type' && op?.group === 'placements') {
+                  if (x === 'OFF_CAMPUS') delete updated.eligibility;
+                  if (x === 'CAMPUS') delete updated.externalApplyLink;
                 }
                 if (key === 'batchId' || key === 'courseId') {
                   delete updated.studentId;
@@ -143,7 +168,38 @@ export default function Fields({
           {required ? ' *' : ''}
         </legend>
         {items.map((v, i) => (
-          <div className="row" key={i}>
+          <div
+            className="row"
+            key={i}
+            draggable={name === 'questions'}
+            onDragStart={(e) => e.dataTransfer.setData('application/x-assignment-position', String(i))}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const from = e.dataTransfer.getData('application/x-assignment-position');
+              if (name === 'questions' && from !== '' && items[+from]) {
+                const next = [...items];
+                next.splice(i, 0, next.splice(+from, 1)[0]);
+                change(next);
+              }
+            }}
+          >
+            {name === 'questions' &&
+              [-1, 1].map((n) => (
+                <button
+                  type="button"
+                  className="secondary"
+                  key={n}
+                  disabled={i + n < 0 || i + n >= items.length}
+                  onClick={() => {
+                    const next = [...items];
+                    next.splice(i + n, 0, next.splice(i, 1)[0]);
+                    change(next);
+                  }}
+                >
+                  {n === -1 ? 'Move up' : 'Move down'}
+                </button>
+              ))}
             <Fields
               field={s.items}
               name={'Item ' + (i + 1)}
@@ -167,7 +223,7 @@ export default function Fields({
           type="button"
           onClick={() => change([...items, schema(s.items)?.properties ? {} : ''])}
         >
-          + Add to {label.toLowerCase()}
+          {name === 'questions' ? '+ Add question' : '+ Add to ' + label.toLowerCase()}
         </button>
         {required && !items.length && <span className="error-text"> Add at least one item</span>}
       </fieldset>

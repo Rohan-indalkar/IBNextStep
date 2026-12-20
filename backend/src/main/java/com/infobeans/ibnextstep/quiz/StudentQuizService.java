@@ -35,6 +35,14 @@ public class StudentQuizService {
 
     private static final int MAX_WARNINGS_BEFORE_AUTO_SUBMIT = 3;
 
+    public java.util.Map<String,AttemptStatus> progress(String email) {
+        var byQuiz = new java.util.HashMap<String,AttemptStatus>();
+        for (var row : attemptRepository.findByStudentId(getStudent(email).getId())) {
+            byQuiz.put(row.getQuizId(),row.getStatus());
+        }
+        return byQuiz;
+    }
+
     public List<Quiz> listAssigned(String studentEmail) {
         User student = getStudent(studentEmail);
         List<Batch> myBatches = batchRepository.findByStudentIdsContaining(student.getId());
@@ -218,9 +226,14 @@ public class StudentQuizService {
 
         for (QuizAttempt.AssignedQuestion assigned : attempt.getAssignedQuestions()) {
             totalMarks += assigned.getMarks();
-            QuestionBankItem bankItem = questionBankRepository.findById(assigned.getQuestionBankId())
-                    .orElse(null);
-            if (bankItem == null) continue;
+            // Grade the immutable published wording/key, including legacy manually written questions.
+            var matches = quiz.getQuestions().stream().filter(e ->
+                    java.util.Objects.equals(e.getQuestionBankId(),assigned.getQuestionBankId()) &&
+                    java.util.Objects.equals(e.getQuestion().getQuestionText(),assigned.getQuestionText())).toList();
+            QuestionBankItem bankItem = matches.size()==1
+                    ? QuestionBankItem.builder().question(matches.get(0).getQuestion()).build()
+                    : assigned.getQuestionBankId()==null ? null : questionBankRepository.findById(assigned.getQuestionBankId()).orElse(null);
+            if (bankItem == null) { pendingReview++; continue; }
 
             List<String> studentAnswer = attempt.getSavedAnswers().getOrDefault(assigned.getAssignmentId(), List.of());
             var evalResult = evaluationService.evaluate(assigned, bankItem, studentAnswer);
@@ -282,7 +295,7 @@ public class StudentQuizService {
 
         notificationService.sendToUser(attempt.getStudentId(), "Quiz result: " + quiz.getTitle(),
                 "You scored " + String.format("%.1f", percentage) + "% (" + (passed ? "Passed" : "Failed") + ").",
-                "SYSTEM");
+                "SYSTEM","results?item="+quiz.getId());
 
         return result;
     }

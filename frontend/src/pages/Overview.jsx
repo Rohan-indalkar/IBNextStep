@@ -7,7 +7,9 @@ import { title } from '../utils/title';
 import { Loading } from '../components/Loading';
 import { StudentDesk } from '../components/ProgressDesk';
 import MetricGraphs from '../components/MetricGraphs';
-import Records from '../components/Records';
+import Inbox from './Inbox';
+import { list, when, words, idFor } from '../utils/workflow';
+import { External } from '../components/Flow';
 import * as icons from '../components/admin/icons';
 const config = {
   STUDENT: [
@@ -37,12 +39,8 @@ export default function Overview() {
     [retry, refresh] = useState(0);
   useEffect(() => {
     let live = true;
-    const paths = [
-      url,
-      '/notifications/me?size=4',
-      ...(role === 'TRAINER' ? ['/trainer/batches/mine'] : []),
-    ];
-    set([]);
+    const paths = [url, ...(role === 'TRAINER' ? ['/trainer/batches/mine'] : [])];
+    set((previous) => previous || []);
     const controller = new AbortController();
     paths.forEach(async (path, index) => {
       let data = null;
@@ -63,8 +61,27 @@ export default function Overview() {
       controller.abort();
     };
   }, [url, retry, role]);
+  useEffect(() => {
+    let timer;
+    function sync() {
+      clearTimeout(timer);
+      timer = setTimeout(() => refresh((v) => v + 1), 750);
+    }
+    let lastVisible = Date.now();
+    const onVisibility = () => {
+      if (document.hidden) lastVisible = Date.now();
+      else if (Date.now() - lastVisible > 10000) sync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('inbox-updated', sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('inbox-updated', sync);
+    };
+  }, []);
   if (state?.[0] === undefined) return <Loading />;
-  const [stats, notes, batches] = state;
+  const [stats, batches] = state;
   if (!stats)
     return (
       <button className="secondary" onClick={() => refresh(retry + 1)}>
@@ -76,6 +93,7 @@ export default function Overview() {
   return (
     <div className="stack">
       <Highlights role={role} stats={stats} />
+      {role === 'STUDENT' && <StudentDesk />}
       <div className="admin-kpi-grid">
         {keys.map((k, i) => {
           const Icon = symbols[i];
@@ -90,10 +108,9 @@ export default function Overview() {
           );
         })}
       </div>
-      {role === 'STUDENT' && <StudentDesk />}
       {role === 'HR' && (
         <Link className="secondary" to="/hr/work/applications">
-          Open recruitment pipeline and interview calendar
+          Open recruitment pipeline
         </Link>
       )}
       <MetricGraphs role={role} stats={stats} batches={batches} />
@@ -103,7 +120,47 @@ export default function Overview() {
           {items === undefined && role === 'TRAINER' ? (
             <Loading />
           ) : items ? (
-            <Records data={items} />
+            <div className="workflow stack">
+              {list(items).map((row, index) =>
+                role === 'TRAINER' ? (
+                  <Link
+                    className="shortcut"
+                    key={row.id || index}
+                    to={base + 'attendance?batch=' + idFor(row.id)}
+                  >
+                    {row.name || row.batchName || 'Batch'} · Mark attendance →
+                  </Link>
+                ) : (
+                  <article className="flowCard" key={index}>
+                    <strong>
+                      {row.companyName} · {row.placementTitle}
+                    </strong>
+                    <span>
+                      {[row.studentName, words(row.roundType), when(row.scheduledAt), row.venue]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    <div className="flowActions">
+                      <Link
+                        className="flowLink"
+                        to={
+                          base +
+                          (role === 'HR' && row.applicationId
+                            ? 'applications?item=' + idFor(row.applicationId)
+                            : 'interviews')
+                        }
+                      >
+                        View interview →
+                      </Link>
+                      {row.meetingLink && <External url={row.meetingLink}>Join meeting</External>}
+                    </div>
+                  </article>
+                ),
+              )}
+              {!list(items).length && (
+                <p>{role === 'TRAINER' ? 'No batches assigned yet.' : 'No interviews scheduled yet.'}</p>
+              )}
+            </div>
           ) : (
             <p>Schedule unavailable</p>
           )}
@@ -118,27 +175,7 @@ export default function Overview() {
           ))}
         </section>
       </div>
-      <section className="panel stack">
-        <div className="row">
-          <h2>Recent notifications</h2>
-          <Link className="moreLink" to={base + 'notifications'}>
-            Open inbox →
-          </Link>
-        </div>
-        {notes === undefined ? (
-          <Loading />
-        ) : notes ? (
-          <Records data={notes} />
-        ) : (
-          <p>Inbox unavailable</p>
-        )}
-      </section>
-      {role !== 'TRAINER' && (
-        <details className="panel">
-          <summary>All dashboard metrics</summary>
-          <Records data={stats} />
-        </details>
-      )}
+      <Inbox role={role} preview />
     </div>
   );
 }

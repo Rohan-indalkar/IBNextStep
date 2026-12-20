@@ -27,6 +27,17 @@ import {
 } from 'lucide-react';
 
 const icons = {
+  interviews: CalendarDays,
+  certificates: Award,
+  achievements: Award,
+  offers: FileText,
+  selected: Users,
+  joining: ClipboardCheck,
+  progress: BarChart3,
+  comparison: BarChart3,
+  'attendance-history': CalendarDays,
+  evaluations: ChartNoAxesCombined,
+  'student-evaluations': ChartNoAxesCombined,
   dashboard: LayoutDashboard,
   students: GraduationCap,
   trainers: Users,
@@ -120,17 +131,11 @@ export function WorkspaceSearch({ entries }) {
                 if (e.key === 'Enter') go(matches[active]);
                 if (matches.length && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
                   e.preventDefault();
-                  select(
-                    (active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length,
-                  );
+                  select((active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
                 }
               }}
             />
-            <button
-              className="icon"
-              aria-label="Close search"
-              onClick={() => modal.current.close()}
-            >
+            <button className="icon" aria-label="Close search" onClick={() => modal.current.close()}>
               <X size={19} />
             </button>
           </div>
@@ -168,7 +173,7 @@ export function MobileActions({ role, entries }) {
               'study-materials': 'Learn',
               'student-evaluations': 'Review',
               assessments: 'Coding',
-              readiness: 'Progress',
+              readiness: role === 'HR' ? 'Reports' : 'Progress',
               applications: 'Applicants',
               attendance: 'Roll call',
               placements: 'Drives',
@@ -183,7 +188,7 @@ export function MobileActions({ role, entries }) {
 export function Dock({ entries, role }) {
   const links = {
     ADMIN: ['students', 'batches', 'placement-analytics'],
-    STUDENT: ['assignments', 'assessments', 'placements'],
+    STUDENT: ['assignments', 'results', 'placements'],
     TRAINER: ['batches', 'attendance', 'assignments'],
     HR: ['applications', 'companies', 'placements'],
   };

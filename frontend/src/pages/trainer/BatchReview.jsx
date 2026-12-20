@@ -13,7 +13,11 @@ export default function BatchReview({ attendance }) {
   const canChange = () => !dirty || window.confirm('Discard unsaved attendance changes?');
   const [batches, setBatches] = useState(null),
     [batch, setBatch] = useState(''),
-    [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE')),
+    [date, setDate] = useState(
+      () =>
+        new URLSearchParams(window.location.search).get('date') ||
+        new Date().toLocaleDateString('sv-SE'),
+    ),
     [students, setStudents] = useState(null),
     [student, setStudent] = useState(null),
     [busy, wait] = useState(false),
@@ -25,8 +29,17 @@ export default function BatchReview({ attendance }) {
       .then((list) => {
         setBatches(list);
         const id = new URLSearchParams(window.location.search).get('batch');
-        if (attendance)
-          setBatch(list.find((b) => b.id === id)?.id || (list.length === 1 ? list[0].id : ''));
+        const target = list.find((b) => b.id === id)?.id;
+        if (attendance) setBatch(target || (list.length === 1 ? list[0].id : ''));
+        else if (target) {
+          setBatch(target);
+          const person = new URLSearchParams(window.location.search).get('student');
+          return get(root + 'batch/' + encodeURIComponent(target)).then(async (res) => {
+            setStudents(res.students);
+            const row = res.students.find((r) => r.studentId === person);
+            if (row) await review(row);
+          });
+        }
       })
       .catch((e) => fail(e.message));
   }, [attendance]);
@@ -99,6 +112,7 @@ export default function BatchReview({ attendance }) {
         await api[edit ? 'put' : 'post']('/trainer/attendance/' + (edit ? 'edit' : 'mark'), {
           batchId: batch,
           date,
+          correctionReason: form.get('correctionReason')?.trim(),
           entries,
         });
         show('Attendance saved');
@@ -150,11 +164,7 @@ export default function BatchReview({ attendance }) {
             }}
           >
             <option value="">
-              {!batches
-                ? 'Loading batches…'
-                : batches.length
-                  ? 'Choose a batch'
-                  : 'No assigned batches'}
+              {!batches ? 'Loading batches…' : batches.length ? 'Choose a batch' : 'No assigned batches'}
             </option>
             {batches?.map((b) => (
               <option key={b.id} value={b.id}>

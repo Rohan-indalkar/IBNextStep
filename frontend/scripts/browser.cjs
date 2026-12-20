@@ -129,6 +129,11 @@ server.listen(0, '127.0.0.1', async () => {
         localStorage.ibns_role = role;
       } else localStorage.clear();
     });
+    if(process.env.WORKFLOWS){
+      page.setDefaultTimeout(15000);
+      await require('./workflow-check.cjs')(page,url);
+      return;
+    }
     if(process.env.LEARNING){
       page.setDefaultTimeout(9000);
       await require('./learning-check.cjs')(page,url);
@@ -266,7 +271,7 @@ server.listen(0, '127.0.0.1', async () => {
       throw Error('Incorrect assignment IDs');
     console.log('Named courses, batch filter and assignment payload passed');
     await page.goto(url+'/trainer/work/mock-interviews')
-    await page.locator('.actionBar button').nth(1).click()
+    await page.getByRole('button',{name:'New interview',exact:true}).click()
     await page.getByRole('combobox',{name:/^Batch/}).selectOption('b1')
     await page.getByLabel(/Jay Shah/).check()
     await page.getByLabel(/Asha Patil/).check()

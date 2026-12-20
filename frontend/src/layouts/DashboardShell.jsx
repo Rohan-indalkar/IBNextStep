@@ -4,7 +4,7 @@ import '../styles/register.css';
 import InstallApp from '../components/InstallApp';
 import { MobileActions, Dock, NavIcon } from '../components/WorkspaceTools';
 import MentorLauncher from '../components/mentor/MentorLauncher';
-import { Suspense, useState, useEffect, useRef } from 'react';
+import { Fragment, Suspense, useState, useEffect, useRef } from 'react';
 import { Loading } from '../components/Loading';
 import { NavLink, Link, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/session';
@@ -16,21 +16,8 @@ import Logo from '../components/Logo';
 import * as icons from '../components/admin/icons';
 
 import { title } from '../utils/title';
-const menus = {
-  ADMIN:
-    'students trainers hr-users departments batches courses evaluation-rubrics placement-analytics notifications reports audit-logs work/readiness work/users',
-  TRAINER:
-    'work/batches work/courses work/attendance work/assignments work/study-materials work/quizzes work/assessments work/mock-interviews work/student-evaluations work/resumes work/readiness',
-  STUDENT:
-    'work/resume work/placements work/assignments work/attendance work/quizzes work/assessments work/results work/evaluations work/study-materials work/readiness',
-  HR: 'work/companies work/placements work/applications work/readiness',
-};
-const labels = {
-  'hr-users': 'HR users',
-  users: 'Account tools',
-  notifications: 'Inbox',
-  'student-evaluations': 'Evaluations',
-};
+import { navigation } from '../components/navigation';
+import GettingStarted from '../components/GettingStarted';
 export default function DashboardShell() {
   const { role, email, logout, mustChangePassword } = useAuth(),
     base = '/' + role.toLowerCase(),
@@ -90,7 +77,7 @@ export default function DashboardShell() {
       client?.deactivate();
     };
   }, [email, online, mustChangePassword]);
-  const inbox = pathname.endsWith('/notifications');
+  const inbox = pathname.endsWith('/work/notifications');
   useEffect(() => {
     if (mustChangePassword || !online || inbox) return;
     const controller = new AbortController();
@@ -146,16 +133,7 @@ export default function DashboardShell() {
   if (mustChangePassword && pathname !== base + '/settings')
     return <Navigate to={base + '/settings'} replace />;
   const current = pathname.split('/').at(-1);
-  const entries = ('dashboard ' + menus[role] + ' profile settings work/notifications')
-    .split(' ')
-    .map((item) => {
-      const key = item.split('/').at(-1);
-      return {
-        key,
-        path: base + '/' + item,
-        label: item === 'notifications' ? 'Announcements' : labels[key] || title(key),
-      };
-    });
+  const entries = navigation(role);
   const page = entries.find((e) => pathname === e.path || pathname.startsWith(e.path + '/'));
   const swipe = {
     onTouchStart: (e) => {
@@ -188,22 +166,17 @@ export default function DashboardShell() {
         </Link>
         <small>{role}</small>
         <nav>
-          {('dashboard ' + menus[role]).split(' ').map((item) => {
-            const key = item.split('/').at(-1),
-              name = item === 'notifications' ? 'Announcements' : labels[key] || title(key);
-            return (
-              <NavLink
-                key={item}
-                to={base + '/' + item}
-                title={name}
-                aria-label={name}
-                onClick={() => toggle(false)}
-              >
-                <NavIcon name={key} />
-                <span>{name}</span>
-              </NavLink>
-            );
-          })}
+          {entries
+            .filter((e) => e.section !== 'Account')
+            .map(({ key, path, label, heading }) => (
+              <Fragment key={path}>
+                {heading && <div className="navSection">{heading}</div>}
+                <NavLink to={path} title={label} aria-label={label} onClick={() => toggle(false)}>
+                  <NavIcon name={key} />
+                  <span>{label}</span>
+                </NavLink>
+              </Fragment>
+            ))}
         </nav>
         <InstallApp place="side" />
         <NavLink to={base + '/settings'} title="Settings" aria-label="Settings">
@@ -269,6 +242,7 @@ export default function DashboardShell() {
                 </span>
               </div>
               <MobileActions role={role} entries={entries} />
+              <GettingStarted role={role} email={email} />
             </>
           )}
           {mustChangePassword && <p className="notice">Choose a new password before continuing.</p>}

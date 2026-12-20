@@ -153,6 +153,7 @@ public class PlacementApplicationService {
             throw new BadRequestException("Only a shortlisted or interviewing candidate can be marked as selected");
         }
 
+        if (hasActiveRound(application)) throw new BadRequestException("Complete or cancel the scheduled interview first");
         application.setStatus(PlacementApplicationStatus.SELECTED);
         application.setSelectedAt(Instant.now());
         application = applicationRepository.save(application);
@@ -190,6 +191,8 @@ public class PlacementApplicationService {
             throw new BadRequestException("Only a shortlisted candidate can have interview rounds scheduled");
         }
 
+        validateSchedule(request.getScheduledAt(),request.getDurationMinutes());
+        if(hasActiveRound(application)) throw new BadRequestException("Complete the current interview before scheduling another");
         List<PlacementApplication.InterviewRoundInstance> rounds = new ArrayList<>(application.getRounds());
         int roundNumber = rounds.size() + 1;
 
@@ -224,10 +227,10 @@ public class PlacementApplicationService {
     public PlacementApplicationResponse rescheduleRound(User hr, String applicationId, int roundNumber, RescheduleInterviewRequest request) {
         PlacementApplication application = getApplicationOrThrow(applicationId);
         PlacementApplication.InterviewRoundInstance round = getRoundOrThrow(application, roundNumber);
-        if (round.getStatus() == InterviewRoundStatus.COMPLETED || round.getStatus() == InterviewRoundStatus.CANCELLED) {
-            throw new BadRequestException("Cannot reschedule a " + round.getStatus().name().toLowerCase() + " round");
-        }
-
+        assertStatus(application,PlacementApplicationStatus.INTERVIEW_SCHEDULED);
+        if (round.getStatus()!=InterviewRoundStatus.SCHEDULED && round.getStatus()!=InterviewRoundStatus.RESCHEDULED)
+            throw new BadRequestException("Only active interview rounds can be changed");
+        validateSchedule(request.getScheduledAt(),request.getDurationMinutes());
         round.setScheduledAt(request.getScheduledAt());
         if (request.getDurationMinutes() != null) round.setDurationMinutes(request.getDurationMinutes());
         if (request.getVenue() != null) round.setVenue(request.getVenue());
@@ -247,6 +250,10 @@ public class PlacementApplicationService {
     public PlacementApplicationResponse cancelRound(User hr, String applicationId, int roundNumber, RejectApplicationRequest request) {
         PlacementApplication application = getApplicationOrThrow(applicationId);
         PlacementApplication.InterviewRoundInstance round = getRoundOrThrow(application, roundNumber);
+        assertStatus(application,PlacementApplicationStatus.INTERVIEW_SCHEDULED);
+        if (round.getStatus()!=InterviewRoundStatus.SCHEDULED && round.getStatus()!=InterviewRoundStatus.RESCHEDULED)
+            throw new BadRequestException("Only active interview rounds can be changed");
+
 
         round.setStatus(InterviewRoundStatus.CANCELLED);
         round.setResultRemarks(request.getReason());
@@ -263,6 +270,10 @@ public class PlacementApplicationService {
     public PlacementApplicationResponse updateRoundResult(User hr, String applicationId, int roundNumber, UpdateInterviewResultRequest request) {
         PlacementApplication application = getApplicationOrThrow(applicationId);
         PlacementApplication.InterviewRoundInstance round = getRoundOrThrow(application, roundNumber);
+        assertStatus(application,PlacementApplicationStatus.INTERVIEW_SCHEDULED);
+        if (round.getStatus()!=InterviewRoundStatus.SCHEDULED && round.getStatus()!=InterviewRoundStatus.RESCHEDULED)
+            throw new BadRequestException("Only active interview rounds can be changed");
+        if (request.getResult()==InterviewRoundResult.PENDING) throw new BadRequestException("Choose a final result");
 
         round.setStatus(InterviewRoundStatus.COMPLETED);
         round.setResult(request.getResult());
@@ -300,6 +311,16 @@ public class PlacementApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Round " + roundNumber + " not found on this application"));
     }
 
+    private boolean hasActiveRound(PlacementApplication a) {
+        return a.getRounds()!=null && a.getRounds().stream().anyMatch(r ->
+                r.getStatus()==InterviewRoundStatus.SCHEDULED || r.getStatus()==InterviewRoundStatus.RESCHEDULED);
+    }
+
+    private void validateSchedule(Instant at,Integer minutes) {
+        if(at==null || !at.isAfter(Instant.now()) || (minutes!=null && (minutes<1 || minutes>600)))
+            throw new BadRequestException("Choose a future interview lasting 1 to 600 minutes");
+    }
+
     private void assertStatus(PlacementApplication application, PlacementApplicationStatus expected) {
         if (application.getStatus() != expected) {
             throw new BadRequestException("Application must be in " + expected + " status for this action (currently "
@@ -317,7 +338,7 @@ public class PlacementApplicationService {
     }
 
     private void notify(PlacementApplication application, String title, String message) {
-        notificationService.sendToUser(application.getStudentId(), title, message, Role.HR.name());
+        notificationService.sendToUser(application.getStudentId(), title, message, Role.HR.name(),"applications?item="+application.getId());
     }
 
     /** Every active HR user gets notified so a new application doesn't sit unseen until someone happens to check the dashboard. */
@@ -329,7 +350,7 @@ public class PlacementApplicationService {
         String message = application.getStudentName() + " applied to " + application.getPlacementTitle()
                 + " at " + application.getCompanyName() + ".";
         for (User hrUser : hrUsers) {
-            notificationService.sendToUser(hrUser.getId(), title, message, Role.STUDENT.name());
+            notificationService.sendToUser(hrUser.getId(), title, message, Role.STUDENT.name(),"applications?item="+application.getId());
         }
     }
 
@@ -338,7 +359,7 @@ public class PlacementApplicationService {
         notificationService.sendToUser(student.getId(), "Application submitted",
                 "Your application for " + application.getPlacementTitle() + " at " + application.getCompanyName()
                         + " has been submitted successfully. You'll be notified as your application progresses.",
-                Role.STUDENT.name());
+                Role.STUDENT.name(),"applications?item="+application.getId());
     }
 
     /** Sent when apply is rejected for ineligibility — lists every failed rule, not just a generic "not eligible". */
@@ -393,6 +414,9 @@ public class PlacementApplicationService {
                 .rejectedAt(a.getRejectedAt())
                 .rejectionReason(a.getRejectionReason())
                 .selectedAt(a.getSelectedAt())
+                .offerResponse(a.getOfferResponse())
+                .respondedAt(a.getRespondedAt())
+                .letterAvailable(a.getOfferFile() != null)
                 .offeredAt(a.getOfferedAt())
                 .joinedAt(a.getJoinedAt())
                 .build();

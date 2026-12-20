@@ -56,10 +56,7 @@ export default function RollSheet({ students, busy, dirty, onDirty }) {
               onClick={() => {
                 change(
                   Object.fromEntries(
-                    students.map((s) => [
-                      s.studentId,
-                      status(s) === 'UNMARKED' ? 'PRESENT' : status(s),
-                    ]),
+                    students.map((s) => [s.studentId, status(s) === 'UNMARKED' ? 'PRESENT' : status(s)]),
                   ),
                 );
                 setFilter('ALL');
@@ -100,6 +97,11 @@ export default function RollSheet({ students, busy, dirty, onDirty }) {
                 <div>
                   <strong>{name}</strong>
                   <small>{s.email}</small>
+                  {s.monthlyPercentage != null && (
+                    <small className={s.monthlyPercentage < 75 ? 'flowBadge wait' : ''}>
+                      {s.monthlyPercentage}% this month{s.monthlyPercentage < 75 ? ' · Review' : ''}
+                    </small>
+                  )}
                 </div>
               </div>
               <div className="rollChoices" role="radiogroup" aria-label={name}>
@@ -140,10 +142,20 @@ export default function RollSheet({ students, busy, dirty, onDirty }) {
           );
         })}
       </div>
+      {correcting && dirty && (
+        <label>
+          Reason for correction
+          <input
+            name="correctionReason"
+            placeholder="For example, late check-in confirmed"
+            maxLength={240}
+            pattern=".*\S.*"
+            required
+          />
+        </label>
+      )}
       <div className="row registerFooter">
-        <strong>
-          {dirty ? 'Unsaved changes' : correcting ? 'Saved register' : 'New register'}
-        </strong>
+        <strong>{dirty ? 'Unsaved changes' : correcting ? 'Saved register' : 'New register'}</strong>
         <button className="primary" disabled={busy || !!left || !dirty}>
           {correcting ? 'Save corrections' : 'Save attendance'}
         </button>

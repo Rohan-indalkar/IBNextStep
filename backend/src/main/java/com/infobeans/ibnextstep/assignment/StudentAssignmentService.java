@@ -166,15 +166,15 @@ public class StudentAssignmentService {
 
         User trainer = userRepository.findById(assignment.getCreatedByTrainerId()).orElse(null);
         if (trainer != null) {
-            notify(trainer, "New Submission: " + assignment.getTitle(),
+            notify(trainer, assignment.getId(), "New Submission: " + assignment.getTitle(),
                     submission.getStudentName() + " submitted " + (late ? "(late) " : "") + "for '" + assignment.getTitle() + "'.");
         }
 
         return AssignmentSubmissionResponse.from(submission, "/api/student/assignments/" + assignmentId + "/submission");
     }
 
-    private void notify(User recipient, String title, String message) {
-        Notification notification = Notification.builder()
+    private void notify(User recipient, String reference, String title, String message) {
+        Notification notification = Notification.builder().destination("assignments?item="+reference)
                 .recipientUserId(recipient.getId())
                 .title(title)
                 .message(message)

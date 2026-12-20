@@ -47,6 +47,7 @@ class IbNextStepApplicationTests {
     }
 
     @Autowired ReadinessController api;
+    @Autowired com.infobeans.ibnextstep.placement.HiringController hiring;
     @Autowired UserRepository users;
     @Autowired BatchRepository batches;
     @Autowired PlacementApplicationRepository applications;
@@ -86,6 +87,8 @@ class IbNextStepApplicationTests {
     @Test
     @WithMockUser(roles="STUDENT")
     void studentsCannotIssueCredentials() {
+        assertThatThrownBy(() -> hiring.outcomes(0, "offers", ""))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
         assertThatThrownBy(() -> api.issue(new ReadinessController.Completion("student","batch",true),null))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
@@ -246,7 +249,13 @@ class IbNextStepApplicationTests {
         em.flush();
         em.clear();
         assertThat(pipeline.getOne(id).getJoinedAt()).isNull();
-        api.outcome(id,new ReadinessController.Outcome(offer,Instant.now()),auth);
+        var outcomes = (java.util.List<?>) hiring.outcomes(0, "joining", id).getData();
+        assertThat(outcomes).hasSize(1);
+        var outcome = (java.util.Map<?, ?>) outcomes.get(0);
+        assertThat(outcome.get("letterAvailable")).isEqualTo(false);
+        var offeredAt = (Instant) outcome.get("offeredAt");
+        assertThat(offeredAt.toEpochMilli()).isEqualTo(pipeline.getOne(id).getOfferedAt().toEpochMilli());
+        api.outcome(id,new ReadinessController.Outcome(offeredAt,Instant.now()),auth);
         em.flush();
         em.clear();
         assertThat(pipeline.getOne(id).getJoinedAt()).isNotNull();

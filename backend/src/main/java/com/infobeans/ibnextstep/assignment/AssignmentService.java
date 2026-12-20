@@ -300,7 +300,7 @@ public class AssignmentService {
 
         User student = userRepository.findById(studentId).orElse(null);
         if (student != null) {
-            notify(student, "Feedback Ready: " + assignment.getTitle(),
+            notify(student, assignment.getId(), "Feedback Ready: " + assignment.getTitle(),
                     "Your trainer reviewed your submission for '" + assignment.getTitle() + "'. Rating: "
                             + request.getRating() + "/5. " + (request.getFeedback() != null ? request.getFeedback() : ""));
         }
@@ -454,13 +454,13 @@ public class AssignmentService {
         }
         String dueText = assignment.getDueDate() != null ? (" Due: " + assignment.getDueDate() + ".") : "";
         for (User student : userRepository.findAllById(studentIds)) {
-            notify(student, "New Assignment: " + assignment.getTitle(),
+            notify(student, assignment.getId(), "New Assignment: " + assignment.getTitle(),
                     "A new practice assignment '" + assignment.getTitle() + "' is now available." + dueText);
         }
     }
 
-    private void notify(User recipient, String title, String message) {
-        Notification notification = Notification.builder()
+    private void notify(User recipient, String reference, String title, String message) {
+        Notification notification = Notification.builder().destination("assignments?item="+reference)
                 .recipientUserId(recipient.getId())
                 .title(title)
                 .message(message)

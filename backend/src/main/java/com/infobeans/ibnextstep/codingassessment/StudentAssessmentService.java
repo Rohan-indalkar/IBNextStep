@@ -299,7 +299,7 @@ public class StudentAssessmentService {
         if (assessment != null) {
             notificationService.sendToUser(session.getStudentId(), "Assessment submitted: " + assessment.getTitle(),
                     "Your submission for \"" + assessment.getTitle() + "\" has been recorded. Total marks: " + session.getTotalMarksAwarded() + ".",
-                    "SYSTEM");
+                    "SYSTEM","assessments?item="+assessment.getId());
             User student = userRepository.findById(session.getStudentId()).orElse(null);
             notifyTrainer(assessment, "Student submitted assessment",
                     (student != null ? student.getFirstName() + " " + student.getLastName() : "A student")
@@ -369,7 +369,7 @@ public class StudentAssessmentService {
     }
 
     private void notifyTrainer(Assessment assessment, String title, String message) {
-        notificationService.sendToUser(assessment.getTrainerId(), title, message, "SYSTEM");
+        notificationService.sendToUser(assessment.getTrainerId(), title, message, "SYSTEM","assessments?item="+assessment.getId());
     }
 
     private void verifyLanguageAllowed(CodingQuestion question, ProgrammingLanguage language) {

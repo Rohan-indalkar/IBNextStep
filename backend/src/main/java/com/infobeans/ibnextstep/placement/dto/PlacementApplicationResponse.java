@@ -34,6 +34,9 @@ public class PlacementApplicationResponse {
     private Instant rejectedAt;
     private String rejectionReason;
     private Instant selectedAt;
+    private String offerResponse;
+    private Instant respondedAt;
+    private boolean letterAvailable;
     private Instant offeredAt;
     private Instant joinedAt;
 }

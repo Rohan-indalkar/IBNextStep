@@ -19,6 +19,8 @@ jobs:
       - run: echo "CHROME_PATH=$(which google-chrome)" >> "$GITHUB_ENV"
       - name: Mobile and desktop screens
         run: LEARNING=1 node scripts/browser.cjs
+      - name: Role workflow screens
+        run: WORKFLOWS=1 node scripts/browser.cjs
       - name: Coding assessment with simulated camera
         run: ASSESSMENTS=1 node scripts/browser.cjs
       - name: All roles and quiz events

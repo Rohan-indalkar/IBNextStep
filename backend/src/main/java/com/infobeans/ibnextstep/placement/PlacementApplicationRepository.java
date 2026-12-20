@@ -22,6 +22,8 @@ public interface PlacementApplicationRepository extends JpaRepository<PlacementA
 
     List<PlacementApplication> findByStatus(PlacementApplicationStatus status);
 
+    java.util.stream.Stream<PlacementApplication> streamByStatus(PlacementApplicationStatus status);
+
     long countByPlacementId(String placementId);
 
     long countByPlacementIdAndStatus(String placementId, PlacementApplicationStatus status);

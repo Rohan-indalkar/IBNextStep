@@ -19,6 +19,11 @@ public class EligibilityCheckResponse {
     @Builder.Default
     private List<FailedCriterion> failedCriteria = List.of();
 
+    @Builder.Default
+    private List<Rule> rules = List.of();
+
+    public record Rule(String criterion, String required, String current, boolean passed, Double gap, String unit) {}
+
     @Data
     @Builder
     @NoArgsConstructor

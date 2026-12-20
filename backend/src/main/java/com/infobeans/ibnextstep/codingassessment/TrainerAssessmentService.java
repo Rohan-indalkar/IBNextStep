@@ -106,7 +106,7 @@ public class TrainerAssessmentService {
             notificationService.sendToUser(studentId, "New Coding Assessment: " + published.getTitle(),
                     "A new coding assessment \"" + published.getTitle() + "\" has been assigned to you. "
                             + published.getQuestionIds().size() + " questions, " + published.getDurationMinutes() + " minutes.",
-                    "TRAINER");
+                    "TRAINER","assessments?item="+published.getId());
         }
 
         audit(getTrainer(trainerEmail), "ASSESSMENT_PUBLISHED",
@@ -200,7 +200,7 @@ public class TrainerAssessmentService {
             assessmentRepository.save(assessment);
 
             notificationService.sendToUser(assessment.getTrainerId(), "Assessment completed: " + assessment.getTitle(),
-                    "\"" + assessment.getTitle() + "\" has ended and moved to Completed status.", "SYSTEM");
+                    "\"" + assessment.getTitle() + "\" has ended and moved to Completed status.", "SYSTEM","assessments?item="+assessment.getId());
         }
     }
 

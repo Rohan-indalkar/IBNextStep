@@ -71,7 +71,7 @@ public class MaterialPublishScheduler {
             String title = "New Study Material: " + material.getTitle();
             String message = "A new study material '" + material.getTitle() + "' has been published for your batch.";
 
-            Notification notification = Notification.builder()
+            Notification notification = Notification.builder().destination("study-materials?item="+material.getId())
                     .recipientUserId(student.getId()).title(title).message(message)
                     .senderRole("SYSTEM").read(false).createdAt(Instant.now())
                     .build();

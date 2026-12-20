@@ -210,11 +210,11 @@ module.exports = async function checkAssessment(page, url) {
       await page
         .getByText('Finished test')
         .locator('xpath=ancestor::article')
-        .getByText('Start or resume')
+        .getByText('Start assessment')
         .count()
     )
       throw Error('Finished attempt can restart');
-    await click('Start or resume');
+    await click('Start assessment');
     await click('Enable camera');
     await page.getByText('Face out of view').waitFor();
     await page.evaluate(() => (window.simulateFace = true));

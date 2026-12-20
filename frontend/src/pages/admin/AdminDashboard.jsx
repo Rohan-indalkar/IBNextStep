@@ -46,7 +46,7 @@ function Kpi({ icon: Icon, label, value }) {
 }
 
 import monitorApi from '../../api/axiosInstance';
-function Monitor() {
+export function Monitor() {
   const [state, update] = useState(null);
   useEffect(() => {
     let live = true;
@@ -167,7 +167,17 @@ export default function AdminDashboard() {
         }
       />
 
-      <Monitor />
+      <div className="flowActions">
+        <Button variant="outline" onClick={() => navigate('/admin/work/system')}>
+          System health
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/admin/work/comparison')}>
+          Compare batches
+        </Button>
+        <Button variant="outline" onClick={() => navigate('/admin/work/outcomes')}>
+          Hiring outcomes
+        </Button>
+      </div>
       {stats && <Highlights role="ADMIN" stats={stats} />}
       {statsLoading ? (
         <KpiSkeleton count={6} />

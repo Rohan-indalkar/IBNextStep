@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface MockInterviewRepository extends JpaRepository<MockInterview, String>, MockInterviewRepositoryCustom {
 
+    List<MockInterview> findByStudentIdOrderByScheduledAtDesc(String studentId);
     List<MockInterview> findByStudentIdAndStatus(String studentId, MockInterviewStatus status);
 }

@@ -34,7 +34,77 @@ public class TrainerQuizService {
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
 
-    /** Controller -> (this) Quiz Service -> AI Quiz Service -> Gemini API. Trainer never writes questions themselves. */
+    @org.springframework.transaction.annotation.Transactional
+    public Quiz manual(String email, GenerateQuizRequest request) {
+        User trainer=getTrainer(email);
+        verifyBatchOwnership(trainer.getId(),request.getBatchId());
+        Instant now=Instant.now();
+        return quizRepository.save(Quiz.builder().title(request.getTitle()==null ? request.getTopic():request.getTitle())
+                .batchId(request.getBatchId()).trainerId(trainer.getId()).durationMinutes(request.getDurationMinutes())
+                .passingPercentage(request.getPassingPercentage()).topic(request.getTopic()).language(request.getLanguage())
+                .difficulty(request.getDifficulty()).questionTypes(request.getQuestionTypes()).prompt(request.getPrompt())
+                .questionCount(0).questions(new ArrayList<>()).status(QuizStatus.DRAFT).createdAt(now).updatedAt(now).build());
+    }
+
+    public Quiz reorder(String email,String id,List<Integer> order) {
+        Quiz quiz=getOwnedDraftQuiz(email,id);
+        if (order.size()!=quiz.getQuestions().size() || new java.util.HashSet<>(order).size()!=order.size() || order.stream().anyMatch(java.util.Objects::isNull))
+            throw new BadRequestException("Include each question once");
+        List<Quiz.QuizQuestionEntry> entries = order.stream().map(n->findEntry(quiz,n)).toList();
+        for(int i=0;i<entries.size();i++) entries.get(i).setOrder(i);
+        quiz.setQuestions(new ArrayList<>(entries));
+        quiz.setUpdatedAt(Instant.now());
+        return quizRepository.save(quiz);
+    }
+
+    private void validateQuestions(Quiz quiz) {
+        if(quiz.getQuestions()==null || quiz.getQuestions().isEmpty() || quiz.getQuestions().size()>100)
+            throw new BadRequestException("Include 1 to 100 questions before publishing");
+        for(var entry:quiz.getQuestions()) {
+            var q=entry.getQuestion();
+            if(q==null || q.getType()==null || q.getQuestionText()==null || q.getQuestionText().isBlank() || q.getMarks()<1 || q.getMarks()>1000)
+                throw new BadRequestException("Check question text, type and marks");
+            List<String> options = q.getOptions()==null ? List.of() : q.getOptions();
+            boolean choice=q.getType()==QuestionType.MCQ || q.getType()==QuestionType.TRUE_FALSE || q.getType()==QuestionType.MULTIPLE_SELECT;
+            if(choice && (options.size()<2 || options.stream().anyMatch(o->o==null || o.isBlank()) ||
+                    options.stream().map(String::strip).map(v->v.toLowerCase(java.util.Locale.ROOT)).distinct().count()!=options.size()))
+                throw new BadRequestException("Supply at least two distinct choices");
+            if(q.getType()==QuestionType.MULTIPLE_SELECT){
+                if(q.getCorrectAnswers()==null || q.getCorrectAnswers().isEmpty() || !options.containsAll(q.getCorrectAnswers()))
+                    throw new BadRequestException("Choose the correct answers from the options");
+            } else if(q.getCorrectAnswer()==null || q.getCorrectAnswer().isBlank() || (choice && !options.contains(q.getCorrectAnswer())))
+                throw new BadRequestException("Check the answer key for question "+(entry.getOrder()+1));
+        }
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public Quiz schedule(String email,String id, Instant at) {
+        Quiz quiz=quizRepository.lockDraft(id).orElseThrow(()->new ResourceNotFoundException("Quiz not found"));
+        if(!quiz.getTrainerId().equals(getTrainer(email).getId())) throw new BadRequestException("Only your own quiz can be scheduled");
+        if(at==null && quiz.getStatus()==QuizStatus.SCHEDULED) {
+            quiz.setScheduledAt(null);
+            quiz.setStatus(QuizStatus.DRAFT);
+        } else {
+            if(quiz.getStatus()!=QuizStatus.DRAFT || at==null || !at.isAfter(Instant.now()))
+                throw new BadRequestException("Choose a future time for a draft quiz");
+            verifyBatchOwnership(quiz.getTrainerId(),quiz.getBatchId());
+            validateQuestions(quiz);
+            quiz.setScheduledAt(at);
+            quiz.setStatus(QuizStatus.SCHEDULED);
+        }
+        quiz.setUpdatedAt(Instant.now());
+        return quizRepository.save(quiz);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void publishDue(String id) {
+        var quiz=quizRepository.lockDraft(id).orElse(null);
+        if(quiz==null || quiz.getStatus()!=QuizStatus.SCHEDULED || quiz.getScheduledAt().isAfter(Instant.now())) return;
+        var trainer=userRepository.findById(quiz.getTrainerId()).orElseThrow();
+        verifyBatchOwnership(trainer.getId(),quiz.getBatchId());
+        release(trainer.getEmail(),quiz);
+    }
+
     public Quiz generate(String trainerEmail, GenerateQuizRequest request) {
         User trainer = getTrainer(trainerEmail);
         verifyBatchOwnership(trainer.getId(), request.getBatchId());
@@ -100,6 +170,7 @@ public class TrainerQuizService {
         Quiz quiz = getOwnedDraftQuiz(trainerEmail, quizId);
         Quiz.QuizQuestionEntry entry = findEntry(quiz, questionOrder);
         entry.setQuestion(request.getQuestion());
+        entry.setQuestionBankId(null);
         quiz.setUpdatedAt(Instant.now());
         return quizRepository.save(quiz);
     }
@@ -136,6 +207,7 @@ public class TrainerQuizService {
                 request.getAdditionalInstruction());
 
         entry.setQuestion(replacement);
+        entry.setQuestionBankId(null);
         quiz.setUpdatedAt(Instant.now());
         return quizRepository.save(quiz);
     }
@@ -171,8 +243,25 @@ public class TrainerQuizService {
         quizRepository.delete(quiz);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Quiz publish(String trainerEmail, String quizId) {
-        Quiz quiz = getOwnedDraftQuiz(trainerEmail, quizId);
+        Quiz quiz=quizRepository.lockDraft(quizId).orElseThrow(()->new ResourceNotFoundException("Quiz not found"));
+        if (quiz.getStatus()!=QuizStatus.DRAFT || !quiz.getTrainerId().equals(getTrainer(trainerEmail).getId()))
+            throw new BadRequestException("Choose one of your drafts to publish");
+        verifyBatchOwnership(quiz.getTrainerId(),quiz.getBatchId());
+        return release(trainerEmail,quiz);
+    }
+
+    private Quiz release(String trainerEmail,Quiz quiz) {
+        validateQuestions(quiz);
+        for(var entry:quiz.getQuestions()) {
+            if(entry.getQuestionBankId()==null) {
+                var bank=questionBankRepository.save(QuestionBankItem.builder().question(entry.getQuestion())
+                    .topic(quiz.getTopic()).generatedByTrainerId(quiz.getTrainerId()).createdAt(Instant.now()).build());
+                entry.setQuestionBankId(bank.getId());
+            }
+        }
+        quiz.setQuestionCount(quiz.getQuestions().size());
         if (quiz.getQuestions().isEmpty()) {
             throw new BadRequestException("Cannot publish a quiz with no questions");
         }
@@ -190,7 +279,7 @@ public class TrainerQuizService {
                     "A new quiz \"" + publishedQuiz.getTitle() + "\" has been assigned to you. "
                             + publishedQuiz.getQuestionCount() + " questions, " + publishedQuiz.getDurationMinutes()
                             + " minutes, passing score " + publishedQuiz.getPassingPercentage() + "%.",
-                    "TRAINER");
+                    "TRAINER","quizzes?item="+publishedQuiz.getId());
         }
 
         audit(getTrainer(trainerEmail), "QUIZ_PUBLISHED",

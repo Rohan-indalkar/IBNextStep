@@ -9,6 +9,7 @@ import './styles/platform.css';
 import './styles/appearance.css';
 import './styles/studio.css';
 import './styles/mobile.css';
+import './styles/workflow.css';
 import './mobileViewport';
 import { ToastProviderWithGlobalListener } from './context/ToastContext';
 

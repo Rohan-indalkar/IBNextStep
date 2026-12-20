@@ -5,8 +5,7 @@ import axios from 'axios';
 // with VITE_API_BASE_URL in a .env file if it isn't running on localhost:8080.
 const axiosInstance = axios.create({
   baseURL:
-    (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/(api\/?)?$/, '') +
-    '/api',
+    (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/(api\/?)?$/, '') + '/api',
   timeout: 120000,
 });
 
@@ -117,9 +116,7 @@ axiosInstance.interceptors.response.use(
       if (!status && hosted) {
         readyUntil = 0;
         axiosInstance.defaults.baseURL =
-          axiosInstance.defaults.baseURL === '/api'
-            ? 'https://ibnextstep.onrender.com/api'
-            : '/api';
+          axiosInstance.defaults.baseURL === '/api' ? 'https://ibnextstep.onrender.com/api' : '/api';
       }
       return Promise.reject({
         ...error,
@@ -143,6 +140,8 @@ axiosInstance.interceptors.response.use(
 // Coalesce only small dashboard reads. Never share a request across logins or cache mutations.
 const snapshots = new Map();
 let owner;
+window.addEventListener('inbox-updated', () => snapshots.clear());
+window.addEventListener('workflow-changed', () => snapshots.clear());
 export function dashboardRead(path) {
   const identity = localStorage.getItem('ibns_token');
   if (owner !== identity) {

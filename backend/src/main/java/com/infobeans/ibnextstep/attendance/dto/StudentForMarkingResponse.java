@@ -16,6 +16,7 @@ public class StudentForMarkingResponse {
     private String firstName;
     private String lastName;
     private String email;
+    private Integer monthlyPercentage;
 
     /** Null if not marked yet for this date. */
     private AttendanceStatus status;

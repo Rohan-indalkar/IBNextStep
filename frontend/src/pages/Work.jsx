@@ -234,9 +234,7 @@ export function Work({ group, role, only, initial = EMPTY }) {
         {group === 'resumes' && (
           <p>
             AI approval threshold{' '}
-            <strong className="meter">
-              {import.meta.env.VITE_RESUME_THRESHOLD || threshold}/100
-            </strong>{' '}
+            <strong className="meter">{import.meta.env.VITE_RESUME_THRESHOLD || threshold}/100</strong>{' '}
             Open a resume to analyze it, apply an automatic decision or send your own feedback.
           </p>
         )}
@@ -306,12 +304,7 @@ export function Work({ group, role, only, initial = EMPTY }) {
               {op.method === 'get' && !only ? (hasFields ? 'Show results' : 'Refresh') : label(op)}
             </button>
             {op !== first && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() => choose(first)}
-              >
+              <button type="button" className="secondary" disabled={busy} onClick={() => choose(first)}>
                 Back to overview
               </button>
             )}
@@ -361,22 +354,66 @@ export function PublicTool({ health = false }) {
   return (
     <main className="publicTool stack">
       <Link to="/">← IBNextStep</Link>
-      <Work
-        role="STUDENT"
-        group={health ? 'health' : 'readiness'}
-        only={health ? '/health' : '/readiness/verify/{code}'}
-      />
+      {health ? <Work role="STUDENT" group="health" only="/health" /> : <Verify />}
     </main>
   );
 }
 import Learning from './Learning';
+const LearningRecord = lazy(() => import('./student/LearningRecord'));
+const Institute = lazy(() => import('./admin/Institute'));
+const Verify = lazy(() => import('./admin/Institute').then((m) => ({ default: m.Verify })));
+const Inbox = lazy(() => import('./Inbox'));
+const ResumeReviews = lazy(() => import('./trainer/ResumeReviews'));
+const Collection = lazy(() => import('./Collection'));
+const QuizStudio = lazy(() => import('./trainer/QuizStudio'));
+const Classroom = lazy(() => import('./trainer/Classroom'));
+const Hiring = lazy(() => import('./hr/Hiring'));
+const Career = lazy(() => import('./student/Career'));
+const Candidate = lazy(() => import('./hr/Hiring').then((m) => ({ default: m.Candidate })));
 const Pipeline = lazy(() => import('./Pipeline'));
 export default function Module() {
   const { role } = useAuth(),
     { group } = useParams(),
-    { pathname } = useLocation();
+    { pathname, search } = useLocation();
+  const item = new URLSearchParams(search).get('item');
+  if (
+    (role === 'TRAINER' && ['assignments', 'mock-interviews', 'study-materials'].includes(group)) ||
+    (role === 'HR' && ['placements', 'companies'].includes(group))
+  )
+    return <Collection key={group + search} group={group} />;
+  if (group === 'resumes' && role === 'TRAINER') return <ResumeReviews key={search} item={item} />;
+  if (group === 'quizzes' && role === 'TRAINER') return <QuizStudio />;
+  if (group === 'notifications') return <Inbox role={role} />;
+  if (role === 'ADMIN' && group === 'users') return <Navigate to="/admin/students" replace />;
+  if (role === 'ADMIN' && ['readiness', 'comparison', 'system', 'certificates'].includes(group))
+    return <Institute group={group} key={group} />;
+  if (
+    role === 'TRAINER' &&
+    ['batches', 'courses', 'students', 'progress', 'readiness', 'attendance-history'].includes(group)
+  )
+    return <Classroom key={group} group={group} />;
+  if (role === 'STUDENT' && ['placements', 'applications', 'interviews', 'readiness'].includes(group))
+    return <Career key={group} group={group} />;
+  if (
+    (role === 'HR' && ['interviews', 'readiness', 'joining', 'offers', 'selected'].includes(group)) ||
+    (role === 'ADMIN' && group === 'outcomes')
+  )
+    return <Hiring group={group} key={group} />;
+  if (role === 'HR' && group === 'applications' && item) return <Candidate key={item} id={item} />;
   if (['auth', 'push', 'profile', 'health', 'dashboard', 'options'].includes(group))
     return <Navigate to="/access-denied" replace />;
+  if (
+    role === 'STUDENT' &&
+    [
+      'courses',
+      'assignments',
+      'evaluations',
+      'mock-interviews',
+      'certificates',
+      'achievements',
+    ].includes(group)
+  )
+    return <LearningRecord key={group} group={group} />;
   if (role === 'STUDENT' && ['results', 'attendance', 'study-materials'].includes(group))
     return (
       <div className="stack">
@@ -395,20 +432,16 @@ export default function Module() {
         <Suspense fallback={<p className="softLoading">Loading pipeline...</p>}>
           <Pipeline />
         </Suspense>
-        <details className="panel">
-          <summary>All application actions and filters</summary>
-          <Work role={role} group={group} />
-        </details>
       </div>
     );
   if (group === 'assessments' && ['TRAINER', 'STUDENT'].includes(role))
-    return <Assessments key={pathname} trainer={role === 'TRAINER'} />;
+    return <Assessments key={pathname + search} trainer={role === 'TRAINER'} />;
   if (group === 'quizzes' && role === 'STUDENT') return <StudentQuizzes />;
   if (group === 'resume' && role === 'STUDENT') return <Resume />;
   if (role === 'TRAINER' && ['attendance', 'student-evaluations'].includes(group))
     return (
       <div key={pathname} className="stack">
-        <BatchReview attendance={group === 'attendance'} />
+        <BatchReview key={search} attendance={group === 'attendance'} />
         <details className="panel">
           <summary>Reports and additional actions</summary>
           <Work role={role} group={group} />

@@ -1,3 +1,4 @@
+import { Admission } from './Institute';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import StatusBadge from '../../components/admin/StatusBadge';
@@ -145,12 +146,16 @@ export default function UserDetails() {
             {user.role === 'TRAINER' && (
               <div className="admin-info-row">
                 <span className="admin-info-label">Trainer type</span>
-                <span className="admin-info-value">{user.trainerType ? titleCase(user.trainerType) : '—'}</span>
+                <span className="admin-info-value">
+                  {user.trainerType ? titleCase(user.trainerType) : '—'}
+                </span>
               </div>
             )}
             <div className="admin-info-row">
               <span className="admin-info-label">Department</span>
-              <span className="admin-info-value">{departments.find((d) => d.id === user.departmentId)?.name || '—'}</span>
+              <span className="admin-info-value">
+                {departments.find((d) => d.id === user.departmentId)?.name || '—'}
+              </span>
             </div>
             <div className="admin-info-row">
               <span className="admin-info-label">Joined</span>
@@ -168,14 +173,11 @@ export default function UserDetails() {
               <span className="admin-info-label">Email</span>
               <span className="admin-info-value">{user.email}</span>
             </div>
-            <div className="admin-info-row">
-              <span className="admin-info-label">User ID</span>
-              <span className="admin-info-value">{user.id}</span>
-            </div>
           </div>
         </div>
       </div>
 
+      {user.role === 'STUDENT' && <Admission id={id} />}
       <UserFormModal
         open={editOpen}
         mode="edit"
@@ -194,16 +196,26 @@ export default function UserDetails() {
       <ConfirmDialog
         open={!!confirmAction}
         title={
-          confirmAction?.type === 'deactivate' ? `Deactivate ${roleLabel}?` : confirmAction?.type === 'activate' ? `Activate ${roleLabel}?` : 'Reset password?'
+          confirmAction?.type === 'deactivate'
+            ? `Deactivate ${roleLabel}?`
+            : confirmAction?.type === 'activate'
+              ? `Activate ${roleLabel}?`
+              : 'Reset password?'
         }
         description={
           confirmAction?.type === 'deactivate'
             ? `${user.firstName} will lose access immediately. This may be reversed later.`
             : confirmAction?.type === 'activate'
-            ? `${user.firstName} will regain access to their account.`
-            : `A new temporary password will be emailed to ${user.email}.`
+              ? `${user.firstName} will regain access to their account.`
+              : `A new temporary password will be emailed to ${user.email}.`
         }
-        confirmLabel={confirmAction?.type === 'deactivate' ? 'Deactivate' : confirmAction?.type === 'activate' ? 'Activate' : 'Send'}
+        confirmLabel={
+          confirmAction?.type === 'deactivate'
+            ? 'Deactivate'
+            : confirmAction?.type === 'activate'
+              ? 'Activate'
+              : 'Send'
+        }
         danger={confirmAction?.type === 'deactivate'}
         loading={confirmLoading}
         onConfirm={handleConfirm}

@@ -24,6 +24,7 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class ReadinessController {
     private final JdbcTemplate db;
+    private final com.infobeans.ibnextstep.notification.NotificationService notifications;
     private final UserRepository users;
     private final BatchRepository batches;
     private final PlacementApplicationRepository applications;
@@ -59,9 +60,24 @@ public class ReadinessController {
             throw new BadRequestException("Joining cannot precede the offer");
         if (a.getJoinedAt() != null && body.joinedAt() == null)
             throw new BadRequestException("Cannot clear confirmed joining");
-        a.setOfferedAt(body.offeredAt());
+        if ("DECLINED".equals(a.getOfferResponse()))
+            throw new BadRequestException("The applicant declined this offer");
+        if (a.getRespondedAt()!=null && body.offeredAt().isAfter(a.getRespondedAt()))
+            throw new BadRequestException("An offer must precede its response");
+        if (body.joinedAt()!=null && a.getRespondedAt()!=null && body.joinedAt().isBefore(a.getRespondedAt()))
+            throw new BadRequestException("Joining cannot precede acceptance");
+        boolean joining = a.getJoinedAt()==null && body.joinedAt()!=null;
+        boolean offered = a.getOfferedAt()==null;
+        if (!offered && !a.getOfferedAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+                .equals(body.offeredAt().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)))
+            throw new BadRequestException("Use the original offer date");
+        if (offered) a.setOfferedAt(body.offeredAt());
         a.setJoinedAt(body.joinedAt());
-        a.setOutcomeRecordedBy(actor(auth).getId());
+        User who=actor(auth);
+        a.setOutcomeRecordedBy(who.getId());
+        if ((joining || offered) && a.getStudentId()!=null)
+            notifications.sendToUser(a.getStudentId(),joining ? "Joining confirmed" : "Offer recorded",
+                    a.getPlacementTitle()+" at "+a.getCompanyName(),who.getRole().name(),"applications?item="+id);
         return ApiResponse.success(body);
     }
 
@@ -98,6 +114,8 @@ public class ReadinessController {
             values (?,?,?,?,?,?,?,?)
             """, body.studentId(),body.batchId(),reviewer.getId(),body.fluency(),body.grammar(),
                 body.listening(),body.pronunciation(),body.feedback());
+        notifications.sendToUser(body.studentId(),"Communication feedback available",b.getName(),
+                reviewer.getRole().name(),"evaluations");
         return ApiResponse.success("Review recorded");
     }
 
@@ -204,6 +222,7 @@ public class ReadinessController {
             insert into certificates(code,student_id,batch_id,recipient,program,issued_by)
             values (?,?,?,?,?,?)
             """,code,u.getId(),b.getId(),(u.getFirstName()+" "+u.getLastName()).trim(),b.getName(),actor(auth).getId());
+        notifications.sendToUser(u.getId(),"Certificate issued",b.getName(),"ADMIN","certificates?item="+code);
         return verify(code);
     }
 
@@ -211,8 +230,10 @@ public class ReadinessController {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ApiResponse<?> revoke(@PathVariable String code, Authentication auth) {
-        db.update("update certificates set revoked_at=utc_timestamp(6),revoked_by=? where code=? and revoked_at is null",
+        int changed = db.update("update certificates set revoked_at=utc_timestamp(6),revoked_by=? where code=? and revoked_at is null",
                 actor(auth).getId(),code);
+        if (changed>0) notifications.sendToUser(db.queryForObject("select student_id from certificates where code=?",String.class,code),
+                "Certificate revoked","Contact your administrator with any questions.","ADMIN","certificates?item="+code);
         return verify(code);
     }
 

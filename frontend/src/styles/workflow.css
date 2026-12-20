@@ -1,0 +1,345 @@
+.workspace aside nav .navSection {
+  color: var(--muted);
+  font-weight: 750;
+  font-size: 0.69rem;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  padding: 18px 14px 5px;
+}
+.workspace aside nav a {
+  min-height: 42px;
+  line-height: 1.3;
+  white-space: normal;
+  padding-block: 9px;
+}
+.workspace aside nav svg {
+  flex-shrink: 0;
+}
+@media (min-width: 961px) {
+  .workspace.collapsed .navSection {
+    display: none;
+  }
+}
+.guideCard,
+.flowBanner {
+  border: 1px solid var(--stroke);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--brand) 5%, var(--paper)),
+    var(--paper) 65%
+  );
+  border-radius: 18px;
+  padding: 14px clamp(14px, 2vw, 26px);
+}
+.flowLine,
+.flowActions,
+.guideCard ol,
+.guideCard strong,
+.guideCard li a,
+.flowTabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.flowLine {
+  justify-content: space-between;
+}
+.flowActions,
+.flowTabs {
+  gap: 8px;
+}
+.flowLine > *,
+.flowActions > *,
+.flowGrid > *,
+.flowList > *,
+.flowTabs > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.guideCard ol {
+  margin: 8px 0 2px;
+  padding: 0;
+  list-style: none;
+  gap: 8px 20px;
+}
+.guideCard li a,
+.guideToggle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding-block: 6px;
+  color: var(--ink);
+}
+.guideToggle {
+  justify-self: end;
+  align-self: flex-end;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+.guideCard li a:hover,
+.guideToggle:hover,
+.flowLink:hover {
+  text-decoration: underline;
+}
+.guideCard b,
+.flowBadge,
+.flowIndex {
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 0.79rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--tone, var(--brand)) 72%, var(--ink));
+  background: color-mix(in srgb, var(--tone, var(--brand)) 11%, var(--paper));
+  display: inline-flex;
+  align-items: center;
+}
+.flowBadge.calm {
+  --tone: #5278cf;
+}
+.flowBadge.good {
+  --tone: #008468;
+}
+.flowBadge.wait {
+  --tone: #be750d;
+}
+.flowBadge.alert {
+  --tone: #d02d4d;
+}
+.flowGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.flowGrid.compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+.flowGrid .panel,
+.flowCard {
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 22px);
+}
+.flowCard {
+  border: 1px solid var(--stroke);
+  background: var(--paper);
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.flowCard > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.flowCard :is(p, h2, h3, h4),
+.flowList :is(p, h3) {
+  margin: 0;
+}
+.flowCard :is(h2, h3) {
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+.flowCard p,
+.flowList p,
+.flowNote {
+  line-height: 1.55;
+  color: var(--muted);
+}
+.flowCard small,
+.flowList small {
+  color: var(--muted);
+}
+.flowCard > .flowActions:last-child {
+  margin-top: auto;
+}
+.flowGrid .flowCard {
+  align-self: stretch;
+}
+.flowList {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.flowList > li {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--stroke);
+  overflow-wrap: anywhere;
+}
+.flowList > li:last-child {
+  border: 0;
+}
+.flowList .secondary,
+.flowCard .secondary,
+.flowCard .primary,
+.flowTabs .secondary,
+.flowTabs .primary {
+  min-height: 40px;
+  line-height: 1.35;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+.flowCard summary {
+  color: var(--ink);
+}
+.flowMeter {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+.flowMeter progress {
+  width: 100%;
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--stroke);
+  accent-color: #0b9686;
+}
+.flowMeter progress::-webkit-progress-bar {
+  background: var(--stroke);
+}
+.flowMeter progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #167eab, #0ba98a);
+  border-radius: 20px;
+}
+.flowStat {
+  font-size: clamp(1.3rem, 2.7vw, 2rem);
+  letter-spacing: -0.045em;
+}
+.flowSuccess {
+  color: color-mix(in srgb, #019066 75%, var(--ink));
+  font-weight: 650;
+}
+.flowBanner {
+  display: grid;
+  gap: 12px;
+  padding-block: 20px;
+}
+.flowLink {
+  color: var(--brand);
+  font-weight: 650;
+}
+.flowSteps {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.flowSteps li {
+  flex: 1 1 110px;
+  border-top: 4px solid var(--stroke);
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.flowSteps li.done {
+  border-color: #089c81;
+  color: var(--ink);
+}
+.flowSteps li.current {
+  border-color: var(--brand);
+  font-weight: 700;
+  color: var(--ink);
+}
+.workflow form,
+.workflow label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.workflow form {
+  gap: 16px;
+}
+.workflow label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+}
+.workflow input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+.workflow .row,
+.workflow .flowLine {
+  flex-wrap: wrap;
+}
+.workflow :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.workflow :is(select, input[type='date'], input[type='datetime-local']) {
+  color-scheme: inherit;
+}
+.workflow textarea {
+  min-height: 95px;
+}
+.workflow [id] {
+  scroll-margin-top: 100px;
+}
+.workflow fieldset {
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  min-width: 0;
+  padding: 16px;
+}
+.workflow legend {
+  font-weight: 700;
+}
+.workflow button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--brand);
+}
+.flowSelected {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.flowTabs {
+  gap: 10px;
+}
+[data-theme='dark'] .flowBadge {
+  color: color-mix(in srgb, var(--tone) 45%, white);
+}
+@media (max-width: 650px) {
+  .guideCard ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .guideCard li a {
+    min-height: 44px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .flowActions :is(button, a),
+  .flowTabs :is(button, a) {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+  .workflow .flowLine label {
+    width: 100%;
+  }
+  .flowGrid {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -7,5 +7,6 @@ import java.util.Optional;
 
 public interface ResumeRepository extends JpaRepository<Resume, String> {
     Optional<Resume> findByStudentId(String studentId);
+    List<Resume> findByStudentIdIn(List<String> studentIds);
     List<Resume> findByCurrentStatus(ResumeStatus status);
 }

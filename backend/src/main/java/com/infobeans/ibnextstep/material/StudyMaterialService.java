@@ -347,13 +347,13 @@ public class StudyMaterialService {
             if (batch.getStudentIds() != null) studentIds.addAll(batch.getStudentIds());
         }
         for (User student : userRepository.findAllById(studentIds)) {
-            notify(student, "New Study Material: " + material.getTitle(),
+            notify(student, material.getId(), "New Study Material: " + material.getTitle(),
                     "A new study material '" + material.getTitle() + "' has been published for your batch.");
         }
     }
 
-    private void notify(User recipient, String title, String message) {
-        Notification notification = Notification.builder()
+    private void notify(User recipient, String reference, String title, String message) {
+        Notification notification = Notification.builder().destination("study-materials?item="+reference)
                 .recipientUserId(recipient.getId())
                 .title(title)
                 .message(message)

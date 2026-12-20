@@ -102,16 +102,13 @@ function Setup({ item, batches, save }) {
         Batch and languages are fixed once the draft is created. Times use your local time zone.
       </small>
       {warning && <p role="alert">{warning}</p>}
-      <button className="primary">
-        {item ? 'Save changes' : 'Create draft and add questions'}
-      </button>
+      <button className="primary">{item ? 'Save changes' : 'Create draft and add questions'}</button>
     </form>
   );
 }
 function AttemptAction({ assessment: a, now, start }) {
   const inProgress = a.attemptStatus === 'IN_PROGRESS';
-  const expired =
-    now >= Date.parse(a.endTime) || (inProgress && now >= Date.parse(a.attemptDeadline));
+  const expired = now >= Date.parse(a.endTime) || (inProgress && now >= Date.parse(a.attemptDeadline));
   const finished = a.attemptStatus && (!inProgress || expired);
   const retry = finished && !expired && a.attemptsUsed < a.maxAttempts;
   const upcoming = now < Date.parse(a.startTime);
@@ -119,11 +116,7 @@ function AttemptAction({ assessment: a, now, start }) {
     <>
       {finished && <strong className="examStatus PUBLISHED">Assessment submitted</strong>}
       {(!finished || retry) && (
-        <button
-          className="primary"
-          disabled={mobileDevice() || upcoming || expired}
-          onClick={start}
-        >
+        <button className="primary" disabled={mobileDevice() || upcoming || expired} onClick={start}>
           {expired
             ? 'Closed'
             : upcoming
@@ -134,7 +127,7 @@ function AttemptAction({ assessment: a, now, start }) {
                   ? 'Try again'
                   : inProgress
                     ? 'Resume assessment'
-                    : 'Start or resume'}
+                    : 'Start assessment'}
         </button>
       )}
     </>
@@ -226,7 +219,9 @@ export default function Assessments({ trainer }) {
   const path = root + '/' + item?.id;
   const draft = item?.status === 'DRAFT';
   const total = questions.reduce((sum, q) => sum + q.marks, 0);
+  const [previewOpen, setPreviewOpen] = useState(false);
   function go(next) {
+    setPreviewOpen(false);
     dirty.current = false;
     setScreen(next);
     fail('');
@@ -251,13 +246,22 @@ export default function Assessments({ trainer }) {
       get(root + (trainer ? '?size=12&page=' + index : '')),
       trainer ? get('/trainer/batches/mine') : [],
     ]);
-    setData(trainer ? res : { content: res });
+    const linked = new URLSearchParams(window.location.search).get('item');
+    const rows = Array.isArray(res) ? [...res] : [];
+    if (linked) rows.sort((a, b) => Number(b.id === linked) - Number(a.id === linked));
+    setData(trainer ? res : { content: rows });
     setBatches(groups);
     setPage(index);
     select(null);
     go('list');
   }
-  const loadInitial = useEffectEvent(() => run('Loading assessments', () => list()));
+  const loadInitial = useEffectEvent(() =>
+    run('Loading assessments', async () => {
+      await list();
+      const id = new URLSearchParams(window.location.search).get('item');
+      if (trainer && id && /^[a-zA-Z0-9_-]+$/.test(id)) await open({ id });
+    }),
+  );
   useEffect(() => {
     loadInitial();
     function warn(e) {
@@ -409,17 +413,11 @@ export default function Assessments({ trainer }) {
             Edit details
           </button>
         )}
-        <button
-          className="secondary"
-          onClick={() => run('Copying draft', () => action(a, 'duplicate'))}
-        >
+        <button className="secondary" onClick={() => run('Copying draft', () => action(a, 'duplicate'))}>
           Duplicate
         </button>
         {a.status !== 'ARCHIVED' && (
-          <button
-            className="secondary"
-            onClick={() => run('Archiving', () => action(a, 'archive'))}
-          >
+          <button className="secondary" onClick={() => run('Archiving', () => action(a, 'archive'))}>
             Archive
           </button>
         )}
@@ -449,11 +447,7 @@ export default function Assessments({ trainer }) {
           ? screen !== 'attempt' && listButton()
           : trainer &&
             data && (
-              <button
-                className="primary"
-                disabled={!!busy || !batches.length}
-                onClick={() => go('new')}
-              >
+              <button className="primary" disabled={!!busy || !batches.length} onClick={() => go('new')}>
                 <Plus size={18} />
                 New assessment
               </button>
@@ -530,10 +524,7 @@ export default function Assessments({ trainer }) {
                 />
                 {trainer ? (
                   <div className="row">
-                    <button
-                      className="primary"
-                      onClick={() => run('Opening assessment', () => open(a))}
-                    >
+                    <button className="primary" onClick={() => run('Opening assessment', () => open(a))}>
                       {a.status === 'DRAFT' ? 'Open draft' : 'View assessment'}
                     </button>
                     {manage(a)}
@@ -595,6 +586,26 @@ export default function Assessments({ trainer }) {
             <div className="panel stack">
               <Overview item={item} batches={batches} />
               {manage(item)}
+              {questions.length > 0 && (
+                <details className="stack" onToggle={(e) => setPreviewOpen(e.currentTarget.open)}>
+                  <summary>Preview as student</summary>
+                  {previewOpen &&
+                    questions.map((q, i) => (
+                      <article className="examCase stack" key={q.id}>
+                        <h3>
+                          {i + 1}. {q.title}
+                        </h3>
+                        <QuestionView
+                          q={{
+                            ...q,
+                            allowedLanguages: q.allowedLanguages || item.allowedLanguages || [],
+                            tests: (q.publicTestCases || q.tests || []).filter((t) => !t.hidden),
+                          }}
+                        />
+                      </article>
+                    ))}
+                </details>
+              )}
               <button
                 className="secondary"
                 onClick={() => run('Loading submissions', () => results(item))}

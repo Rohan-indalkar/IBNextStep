@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Calendar, Metrics } from './hr/Hiring';
 import api from '../api/axiosInstance';
 const root = '/hr/applications';
 const date = (d) => new Date(d).toLocaleDateString('sv-SE');
-const stages = [
-  'APPLIED',
-  'SHORTLISTED',
-  'INTERVIEW_SCHEDULED',
-  'SELECTED',
-  'REJECTED',
-  'NOT_SELECTED',
-];
+const stages = ['APPLIED', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED', 'NOT_SELECTED'];
 export default function Pipeline() {
+  const drive = new URLSearchParams(window.location.search).get('drive');
   const [page, go] = useState(0),
     [version, reload] = useState(0),
     [data, set] = useState(null),
@@ -23,7 +19,7 @@ export default function Pipeline() {
   useEffect(() => {
     let live = true;
     api
-      .get(root, { params: { page, size: 40 } })
+      .get(root, { params: { page, size: 40, placementId: drive || undefined } })
       .then((r) => {
         if (live) set(r.data.data);
       })
@@ -33,7 +29,7 @@ export default function Pipeline() {
     return () => {
       live = false;
     };
-  }, [page, version]);
+  }, [page, version, drive]);
   useEffect(() => {
     if (candidate) document.getElementById('schedule-round')?.scrollIntoView({ block: 'center' });
   }, [candidate]);
@@ -60,7 +56,7 @@ export default function Pipeline() {
     } else if (stage === 'INTERVIEW_SCHEDULED' && row.status === 'SHORTLISTED') schedule(row);
     else
       fail(
-        'Move an applicant to Shortlisted or a shortlisted candidate to Interviews. Other decisions are available in application actions.',
+        'Move an applicant to Shortlisted or a shortlisted candidate to Interviews. Open the candidate for decisions.',
       );
   }
   async function match(r) {
@@ -69,42 +65,32 @@ export default function Pipeline() {
       score((c) => ({
         ...c,
         [r.id]: requirements.length
-          ? matched.length +
-            ' of ' +
-            requirements.length +
-            ' job keywords found. ' +
-            matched.join(', ')
+          ? matched.length + ' of ' + requirements.length + ' job keywords found. ' + matched.join(', ')
           : 'No supported job keywords',
       }));
     } catch (e) {
       score((c) => ({ ...c, [r.id]: e.message }));
     }
   }
-  const interviews = rows
-    .flatMap((r) =>
-      (r.rounds || [])
-        .filter((t) => t.scheduledAt && date(t.scheduledAt) === day)
-        .map((t) => ({ ...t, name: r.studentName, id: r.id })),
-    )
-    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
   return (
     <div className="stack">
       <h1>Recruitment pipeline</h1>
+      {drive && (
+        <Link className="flowLink" to="/hr/work/applications">
+          Show all drives →
+        </Link>
+      )}
+      <Metrics version={version} />
       <section className="panel stack">
         <div className="row">
           <h2>Applications</h2>
           <small>
             Page {page + 1} &middot; {rows.length} candidates &middot;{' '}
-            {rows.length
-              ? Math.round(
-                  (100 * rows.filter((r) => r.status === 'SELECTED').length) / rows.length,
-                ) + '% selected on this page'
-              : 'No selections'}
+            {data?.totalElements ?? rows.length} total
           </small>
         </div>
         <p>
-          Drag an applicant to shortlist, then to interviews. You can also use the buttons on each
-          card.
+          Drag an applicant to shortlist, then to interviews. You can also use the buttons on each card.
         </p>
         {error && <p role="alert">{error}</p>}
         {!data && !error && <p className="softLoading">Loading applications...</p>}
@@ -134,7 +120,17 @@ export default function Pipeline() {
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData('application/x-candidate', r.id)}
                   >
-                    <b>{r.studentName}</b>
+                    <Link className="flowLink" to={'?item=' + encodeURIComponent(r.id)}>
+                      {r.studentName} →
+                    </Link>
+                    {stage === 'SELECTED' && (
+                      <Link
+                        className="secondary"
+                        to={'/hr/work/offers?item=' + encodeURIComponent(r.id)}
+                      >
+                        Offer &amp; joining
+                      </Link>
+                    )}
                     <small>
                       {r.placementTitle} / {r.companyName}
                     </small>
@@ -143,9 +139,7 @@ export default function Pipeline() {
                       aria-pressed={picked.includes(r.id)}
                       disabled={!picked.includes(r.id) && picked.length >= 3}
                       onClick={() =>
-                        pick((p) =>
-                          p.includes(r.id) ? p.filter((id) => id !== r.id) : [...p, r.id],
-                        )
+                        pick((p) => (p.includes(r.id) ? p.filter((id) => id !== r.id) : [...p, r.id]))
                       }
                     >
                       {picked.includes(r.id) ? 'Remove comparison' : 'Compare'}
@@ -189,8 +183,8 @@ export default function Pipeline() {
         <section className="panel stack">
           <h2>Candidate comparison</h2>
           <small>
-            Keyword coverage compares the latest resume with recognized skills in the job
-            description. Review the resume before making a decision.
+            Keyword coverage compares the latest resume with recognized skills in the job description.
+            Review the resume before making a decision.
           </small>
           <div className="learnGrid">
             {rows
@@ -214,20 +208,7 @@ export default function Pipeline() {
         </section>
       )}
       <section className="panel stack">
-        <h2>Interview calendar</h2>
-        <label>
-          Interview date
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-        </label>
-        {interviews.length === 0 && (
-          <p>No interviews on this date among the applications on this page.</p>
-        )}
-        {interviews.map((t) => (
-          <div key={t.id + t.roundNumber}>
-            {new Date(t.scheduledAt).toLocaleTimeString()} &middot; {t.name} / {t.roundType} /{' '}
-            {t.status}
-          </div>
-        ))}
+        <Calendar day={day} setDay={setDay} version={version} />
         {candidate && (
           <form
             id="schedule-round"

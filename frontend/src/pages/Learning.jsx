@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Download, FileText, RefreshCw, ExternalLink } from 'lucide-react';
 import api from '../api/axiosInstance';
-import Records from '../components/Records';
+import { UnifiedResults } from './student/LearningRecord';
+import { useSearchParams } from 'react-router-dom';
 const titles = {
   results: 'Results',
   attendance: 'Attendance',
@@ -23,6 +24,14 @@ function Roll({ data, month }) {
           </span>
         ))}
       </div>
+      {data.totalDays > 0 && (
+        <p className="flowNote">
+          This month after one more class · Attend:{' '}
+          {Math.round(((data.presentCount + data.lateCount + 1) * 100) / (data.totalDays + 1))}% · Miss:{' '}
+          {Math.round(((data.presentCount + data.lateCount) * 100) / (data.totalDays + 1))}%. Late counts
+          as attended.
+        </p>
+      )}
       <div className="calendarGrid">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
           <b key={d}>{d}</b>
@@ -30,10 +39,7 @@ function Roll({ data, month }) {
         {Array.from({ length: count }, (_, i) => {
           const entries = data.records.filter((r) => Number(r.date.slice(-2)) === i + 1);
           return (
-            <div
-              key={i}
-              style={i ? {} : { gridColumnStart: new Date(year, m - 1, 1).getDay() + 1 }}
-            >
+            <div key={i} style={i ? {} : { gridColumnStart: new Date(year, m - 1, 1).getDay() + 1 }}>
               {i + 1}
               {entries.map((r, j) => (
                 <span key={j} className={'tone ' + r.status} title={r.status}>
@@ -49,106 +55,109 @@ function Roll({ data, month }) {
     </>
   );
 }
-function Scores({ rows, names }) {
-  const total = rows.reduce((n, r) => n + r.totalMarks, 0);
-  const marks = rows.reduce((n, r) => n + r.obtainedMarks, 0);
+function Library({ rows, download }) {
+  const [params, set] = useSearchParams();
+  const item = params.get('item');
+  const [course, choose] = useState(params.get('course') || '');
+  const [topic, setTopic] = useState(''),
+    [kind, setKind] = useState('');
+  const visible = rows.filter(
+    (r) =>
+      (!item || r.id === item) &&
+      (!course || r.courseName === course) &&
+      (!kind || r.contentType === kind) &&
+      (!topic || r.topic === topic),
+  );
   return (
     <>
-      <div className="row">
-        <strong className="rate">
-          {total ? Math.round((100 * marks) / total) + '% overall' : 'Awaiting marks'}
-        </strong>
-        <span>{rows.length} completed</span>
-      </div>
-      <div className="learnGrid">
-        {rows.map((r, i) => (
-          <article className="panel stack" key={r.id || i}>
-            <div className="row">
-              <strong
-                className={
-                  'tone ' + (r.pendingManualGrading ? 'LATE' : r.passed ? 'PRESENT' : 'ABSENT')
-                }
-              >
-                {r.pendingManualGrading ? 'Grading' : r.passed ? 'Passed' : 'Needs practice'}
-              </strong>
-              {r.submittedAt && <small>{new Date(r.submittedAt).toLocaleDateString()}</small>}
-            </div>
-            <h2>{names[r.quizId] || 'Quiz result ' + (i + 1)}</h2>
-            <strong className="rate">
-              {r.obtainedMarks} / {r.totalMarks} marks
-            </strong>
-            <progress value={r.obtainedMarks} max={r.totalMarks || 1} />
-            <div className="row">
-              <span className="tone PRESENT">{r.correctAnswers} correct</span>
-              <span className="tone ABSENT">{r.wrongAnswers} wrong</span>
-            </div>
-            <details>
-              <summary>View details</summary>
-              <Records data={r} />
-            </details>
-          </article>
+      {item && (
+        <button className="secondary" onClick={() => set({})}>
+          Show all materials
+        </button>
+      )}
+      <div className="flowGrid compact">
+        <label>
+          Course
+          <select value={course} onChange={(e) => choose(e.target.value)}>
+            <option value="">All courses ({rows.length})</option>
+            {[...new Set(rows.map((r) => r.courseName).filter(Boolean))].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        {[
+          ['Topic', 'topic', topic, setTopic],
+          ['Format', 'contentType', kind, setKind],
+        ].map(([label, key, value, update]) => (
+          <label key={key}>
+            {label}
+            <select value={value} onChange={(e) => update(e.target.value)}>
+              <option value="">All</option>
+              {[...new Set(rows.map((r) => r[key]).filter(Boolean))].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
         ))}
       </div>
-    </>
-  );
-}
-function Library({ rows, download }) {
-  const [course, choose] = useState('');
-  return (
-    <>
-      <label>
-        Course
-        <select value={course} onChange={(e) => choose(e.target.value)}>
-          <option value="">All courses ({rows.length})</option>
-          {[...new Set(rows.map((r) => r.courseName).filter(Boolean))].map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </label>
+      {!visible.length && (
+        <p>
+          No materials match.{' '}
+          <button
+            className="secondary"
+            onClick={() => {
+              set({});
+              choose('');
+              setTopic('');
+              setKind('');
+            }}
+          >
+            Clear filters
+          </button>
+        </p>
+      )}
       <div className="learnGrid">
-        {rows
-          .filter((r) => !course || course === r.courseName)
-          .map((r) => (
-            <article key={r.id} className="panel stack">
-              <div className="row">
-                <strong className="tone resource">
-                  <FileText size={16} />
-                  {r.contentType}
-                </strong>
-                <small>{r.difficultyLevel}</small>
-              </div>
-              <h2>{r.title}</h2>
-              <strong>{[r.courseName, r.topic].filter(Boolean).join(' / ')}</strong>
-              {r.description && <p>{r.description}</p>}
-              {r.files?.map((f) => (
-                <button
-                  className="secondary fileLink"
-                  key={f.fileId}
-                  onClick={() =>
-                    download(
-                      'study-materials/' +
-                        encodeURIComponent(r.id) +
-                        '/files/' +
-                        encodeURIComponent(f.fileId) +
-                        '/download',
-                      f.fileName,
-                    )
-                  }
-                >
-                  <Download size={18} />
-                  {f.fileName}
-                </button>
-              ))}
-              {/^https?:\/\//i.test(r.externalUrl) && (
-                <a href={r.externalUrl} target="_blank" rel="noreferrer">
-                  Open resource <ExternalLink size={16} />
-                </a>
-              )}
-              <small>
-                {r.createdByTrainerName} {r.expiryDate && ' - Available until ' + r.expiryDate}
-              </small>
-            </article>
-          ))}
+        {visible.map((r) => (
+          <article key={r.id} className="panel stack">
+            <div className="row">
+              <strong className="tone resource">
+                <FileText size={16} />
+                {r.contentType}
+              </strong>
+              <small>{r.difficultyLevel}</small>
+            </div>
+            <h2>{r.title}</h2>
+            <strong>{[r.courseName, r.topic].filter(Boolean).join(' / ')}</strong>
+            {r.description && <p>{r.description}</p>}
+            {r.files?.map((f) => (
+              <button
+                className="secondary fileLink"
+                key={f.fileId}
+                onClick={() =>
+                  download(
+                    'study-materials/' +
+                      encodeURIComponent(r.id) +
+                      '/files/' +
+                      encodeURIComponent(f.fileId) +
+                      '/download',
+                    f.fileName,
+                  )
+                }
+              >
+                <Download size={18} />
+                {f.fileName}
+              </button>
+            ))}
+            {/^https?:\/\//i.test(r.externalUrl) && (
+              <a href={r.externalUrl} target="_blank" rel="noreferrer">
+                Open resource <ExternalLink size={16} />
+              </a>
+            )}
+            <small>
+              {r.createdByTrainerName} {r.expiryDate && ' - Available until ' + r.expiryDate}
+            </small>
+          </article>
+        ))}
       </div>
     </>
   );
@@ -163,12 +172,12 @@ export default function Learning({ group }) {
   const path = attendance ? 'attendance/monthly' + query : group;
   useEffect(() => {
     let live = true;
-    Promise.all([get(path), path === 'results' ? get('quizzes').catch(() => []) : []])
-      .then(([data, list]) => {
+    if (path === 'results') return;
+    get(path)
+      .then((data) => {
         if (live)
           set({
             data,
-            names: Object.fromEntries((list || []).map((q) => [q.id, q.title])),
           });
       })
       .catch((e) => {
@@ -229,7 +238,9 @@ export default function Learning({ group }) {
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {!result ? (
+      {group === 'results' ? (
+        <UnifiedResults version={version} />
+      ) : !result ? (
         !error && <p role="status">Loading...</p>
       ) : attendance ? (
         <Roll month={month} data={result.data} />
@@ -240,8 +251,6 @@ export default function Learning({ group }) {
             ? 'results yet. Completed quizzes will appear here.'
             : 'study materials available yet.'}
         </p>
-      ) : group === 'results' ? (
-        <Scores rows={result.data} names={result.names} />
       ) : (
         <Library key={version} rows={result.data} download={download} />
       )}

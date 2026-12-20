@@ -26,6 +26,7 @@ public class Notification {
     @Column(length = 64)
     private String recipientUserId;
     private String title;
+    private String destination;
     @Column(columnDefinition = "longtext")
     private String message;
 

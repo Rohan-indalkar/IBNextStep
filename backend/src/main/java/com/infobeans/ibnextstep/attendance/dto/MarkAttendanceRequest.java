@@ -25,6 +25,9 @@ public class MarkAttendanceRequest {
     @NotNull
     private LocalDate date;
 
+    @jakarta.validation.constraints.Size(max = 240)
+    private String correctionReason;
+
     @NotEmpty
     @Valid
     private List<StudentAttendanceEntry> entries;

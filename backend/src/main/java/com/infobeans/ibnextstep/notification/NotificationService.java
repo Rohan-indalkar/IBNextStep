@@ -15,10 +15,13 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.List;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
@@ -54,6 +57,10 @@ public class NotificationService {
 
    
     public void sendToUser(String recipientUserId, String title, String message, String senderRole) {
+        sendToUser(recipientUserId,title,message,senderRole,null);
+    }
+
+    public void sendToUser(String recipientUserId,String title,String message,String senderRole,String destination) {
         User recipient = userRepository.findById(recipientUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + recipientUserId));
 
@@ -61,11 +68,16 @@ public class NotificationService {
         String senderEmail = auth != null ? auth.getName() : "system";
         User sender = userRepository.findByEmail(senderEmail).orElse(null);
 
-        deliverToRecipient(recipient, title, message, sender != null ? sender.getId() : null, senderRole);
+        deliverToRecipient(recipient, title, message, sender != null ? sender.getId() : null, senderRole,destination);
     }
 
     private void deliverToRecipient(User recipient, String title, String message, String senderUserId, String senderRole) {
+        deliverToRecipient(recipient,title,message,senderUserId,senderRole,null);
+    }
+
+    private void deliverToRecipient(User recipient,String title,String message,String senderUserId,String senderRole,String destination) {
         Notification notification = Notification.builder()
+                .destination(destination)
                 .recipientUserId(recipient.getId())
                 .title(title)
                 .message(message)
@@ -75,21 +87,33 @@ public class NotificationService {
                 .createdAt(Instant.now())
                 .build();
 
-        notification = notificationRepository.save(notification);
-        emailService.send(recipient.getEmail(), title, message);
+        Notification saved = notificationRepository.save(notification);
+        Runnable publish = () -> {
+            dispatch("email", () -> emailService.send(recipient.getEmail(), title, message));
+            dispatch("socket", () -> messagingTemplate.convertAndSendToUser(
+                    recipient.getEmail(), "/queue/notifications", saved));
+            dispatch("push", () -> webPushService.sendToUser(recipient.getId(), title, message));
+        };
+        // Do not announce a rolled-back change or link a student to missing data.
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    publish.run();
+                }
+            });
+        } else {
+            publish.run();
+        }
+    }
 
-        // In-app real-time push — delivered only while the recipient
-        // has the app open in a browser tab.
-        messagingTemplate.convertAndSendToUser(
-                recipient.getEmail(),
-                "/queue/notifications",
-                notification
-        );
-
-        // OS-level push — delivered even with the app/tab closed, to every
-        // device/browser the recipient has subscribed on. Silent no-op if
-        // they never granted permission.
-        webPushService.sendToUser(recipient.getId(), title, message);
+    private void dispatch(String channel, Runnable task) {
+        try {
+            task.run();
+        } catch (RuntimeException ex) {
+            log.warn("Could not deliver {} notification ({})", channel, ex.getClass().getSimpleName());
+        }
     }
 
     public PagedResponse<Notification> myNotifications(String userId, Pageable pageable) {

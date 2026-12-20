@@ -136,7 +136,7 @@ public class PlacementService {
         auditLogService.log(hr.getId(), hr.getEmail(), hr.getRole().name(), "PLACEMENT_PUBLISHED",
                 "Published placement '" + placement.getTitle() + "'", null);
 
-        notifyAllStudents("New placement published: " + placement.getTitle(),
+        notifyAllStudents(placement, "New placement published: " + placement.getTitle(),
                 placement.getCompanyName() + " — " + placement.getTitle() + " is now open. Check it out on your placements page.");
 
         return toResponse(placement);
@@ -257,19 +257,19 @@ public class PlacementService {
         return placement.getApplicationDeadline() != null && Instant.now().isAfter(placement.getApplicationDeadline());
     }
 
-    private void notifyAllStudents(String title, String message) {
+    private void notifyAllStudents(Placement placement, String title, String message) {
         List<User> students = userRepository.findAll().stream()
                 .filter(u -> u.getRole() == Role.STUDENT)
                 .toList();
         for (User student : students) {
-            notificationService.sendToUser(student.getId(), title, message, Role.HR.name());
+            notificationService.sendToUser(student.getId(), title, message, Role.HR.name(),"placements?item="+placement.getId());
         }
     }
 
     private void notifyApplicantsOfClosure(Placement placement) {
         for (PlacementApplication app : findApplicationsForPlacement(placement.getId())) {
             notificationService.sendToUser(app.getStudentId(), "Placement closed",
-                    placement.getCompanyName() + " — " + placement.getTitle() + " has been closed.", Role.HR.name());
+                    placement.getCompanyName() + " — " + placement.getTitle() + " has been closed.", Role.HR.name(),"applications?item="+app.getId());
         }
     }
 

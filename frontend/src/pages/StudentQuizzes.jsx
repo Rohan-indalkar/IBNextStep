@@ -20,7 +20,7 @@ export default function StudentQuizzes() {
         if (live && Array.isArray(data.data)) mark(data.data.map((r) => r.quizId));
       })
       .catch(() => {
-        /* Quizzes remain usable while results are unavailable. */
+        /* Attempt status is included in the assigned quiz list. */
       });
     api
       .get('/student/quizzes')
@@ -48,6 +48,8 @@ export default function StudentQuizzes() {
       wait(null);
     }
   }
+  const done = (q) => (q.attemptStatus ? q.attemptStatus !== 'IN_PROGRESS' : completed.includes(q.id));
+  const item = new URLSearchParams(location.search).get('item');
   if (active)
     return (
       <div className="stack">
@@ -68,8 +70,8 @@ export default function StudentQuizzes() {
     <div className="stack">
       <h1>Quizzes</h1>
       <p>
-        During a quiz, switching tabs three times or leaving fullscreen three times ends your
-        attempt. Copy, paste and right-click attempts are blocked and logged.
+        During a quiz, switching tabs three times or leaving fullscreen three times ends your attempt.
+        Copy, paste and right-click attempts are blocked and logged.
       </p>
       {error && (
         <div role="alert" className="row error-text">
@@ -82,35 +84,45 @@ export default function StudentQuizzes() {
       {!list && !error && <Loading />}
       {list?.length === 0 && <p className="empty">No quizzes assigned yet.</p>}
       <div className="quizGrid">
-        {list?.map((q) => (
-          <article key={q.id} className="panel stack">
-            <div className="row">
-              <StatusBadge value={completed.includes(q.id) ? 'COMPLETED' : 'PENDING'} />
-              <span className="muted">{q.difficulty}</span>
-            </div>
-            <h2>{q.title}</h2>
-            <p>{q.topic}</p>
-            <div className="quizMeta">
-              <span>{q.questionCount} questions</span>
-              <span>{q.durationMinutes} min</span>
-              <span>Pass {q.passingPercentage}%</span>
-            </div>
-            {completed.includes(q.id) ? (
-              <Link className="secondary" to="/student/work/results">
-                View results
-              </Link>
-            ) : (
-              <button
-                className="primary"
-                disabled={busy !== null}
-                aria-busy={busy === q.id}
-                onClick={() => start(q)}
-              >
-                {busy === q.id ? 'Starting…' : 'Start quiz'}
-              </button>
-            )}
-          </article>
-        ))}
+        {list
+          ?.slice()
+          .sort((a, b) => Number(b.id === item) - Number(a.id === item))
+          .map((q) => (
+            <article key={q.id} className="panel stack">
+              <div className="row">
+                <StatusBadge value={done(q) ? 'COMPLETED' : q.attemptStatus || 'PENDING'} />
+                <span className="muted">{q.difficulty}</span>
+              </div>
+              <h2>{q.title}</h2>
+              <p>{q.topic}</p>
+              <div className="quizMeta">
+                <span>{q.questionCount} questions</span>
+                <span>{q.durationMinutes} min</span>
+                <span>Pass {q.passingPercentage}%</span>
+              </div>
+              {done(q) ? (
+                <Link
+                  className="secondary"
+                  to={'/student/work/results?item=' + encodeURIComponent(q.id)}
+                >
+                  View results
+                </Link>
+              ) : (
+                <button
+                  className="primary"
+                  disabled={busy !== null}
+                  aria-busy={busy === q.id}
+                  onClick={() => start(q)}
+                >
+                  {busy === q.id
+                    ? 'Starting…'
+                    : q.attemptStatus === 'IN_PROGRESS'
+                      ? 'Resume quiz'
+                      : 'Start quiz'}
+                </button>
+              )}
+            </article>
+          ))}
       </div>
     </div>
   );

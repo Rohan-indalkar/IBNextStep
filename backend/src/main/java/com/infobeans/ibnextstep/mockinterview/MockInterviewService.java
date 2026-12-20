@@ -80,7 +80,7 @@ public class MockInterviewService {
 
             interview = mockInterviewRepository.save(interview);
 
-            notify(student, "Mock Interview Scheduled",
+            notify(student, interview.getId(), "Mock Interview Scheduled",
                     "Your " + request.getInterviewType() + " mock interview with " + interview.getTrainerName()
                             + " is scheduled on " + interview.getScheduledAt() + ". Meeting link: " + meetingLink
                             + (request.getNotes() != null && !request.getNotes().isBlank() ? ("\n\nNote: " + request.getNotes()) : ""));
@@ -112,7 +112,7 @@ public class MockInterviewService {
         interview = mockInterviewRepository.save(interview);
 
         User student = getStudentOrThrow(interview.getStudentId());
-        notify(student, "Mock Interview Rescheduled",
+        notify(student, interview.getId(), "Mock Interview Rescheduled",
                 "Your " + interview.getInterviewType() + " mock interview has been rescheduled to "
                         + interview.getScheduledAt() + ". Meeting link: " + interview.getMeetingLink());
 
@@ -133,7 +133,7 @@ public class MockInterviewService {
         interview = mockInterviewRepository.save(interview);
 
         User student = getStudentOrThrow(interview.getStudentId());
-        notify(student, "Mock Interview Cancelled",
+        notify(student, interview.getId(), "Mock Interview Cancelled",
                 "Your " + interview.getInterviewType() + " mock interview scheduled on " + interview.getScheduledAt()
                         + " has been cancelled. Reason: " + request.getReason());
 
@@ -213,7 +213,7 @@ public class MockInterviewService {
         interview = mockInterviewRepository.save(interview);
 
         User student = getStudentOrThrow(interview.getStudentId());
-        notify(student, "Mock Interview Feedback Published",
+        notify(student, interview.getId(), "Mock Interview Feedback Published",
                 "Your evaluation report for the " + interview.getInterviewType() + " mock interview is ready. "
                         + "Overall rating: " + interview.getEvaluation().getOverallRating() + "/10.");
 
@@ -343,8 +343,8 @@ public class MockInterviewService {
         }
     }
 
-    private void notify(User recipient, String title, String message) {
-        Notification notification = Notification.builder()
+    private void notify(User recipient, String reference, String title, String message) {
+        Notification notification = Notification.builder().destination("mock-interviews?item="+reference)
                 .recipientUserId(recipient.getId())
                 .title(title)
                 .message(message)

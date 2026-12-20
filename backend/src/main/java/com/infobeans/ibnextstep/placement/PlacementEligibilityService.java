@@ -45,51 +45,32 @@ public class PlacementEligibilityService {
 
         StudentRawMetrics metrics = studentMetricsService.computeRawMetrics(studentId);
 
-        checkPercentage(failures, "Attendance", criteria.getMinAttendancePercentage(), metrics.getAttendancePercentage(), "%");
-        checkPercentage(failures, "Quiz Score", criteria.getMinQuizPercentage(), metrics.getAvgQuizPercentage(), "%");
-        checkPercentage(failures, "Coding Assessment Score", criteria.getMinCodingPercentage(), metrics.getAvgCodingPercentage(), "%");
-        checkPercentage(failures, "Mock Interview Score", criteria.getMinMockInterviewRating(), metrics.getAvgMockInterviewRating(), "");
-
+        var rules = new ArrayList<EligibilityCheckResponse.Rule>();
+        check(rules, "Attendance", criteria.getMinAttendancePercentage(), metrics.getAttendancePercentage(), "%");
+        check(rules, "Quiz Score", criteria.getMinQuizPercentage(), metrics.getAvgQuizPercentage(), "%");
+        check(rules, "Coding Assessment Score", criteria.getMinCodingPercentage(), metrics.getAvgCodingPercentage(), "%");
+        check(rules, "Mock Interview Score", criteria.getMinMockInterviewRating(), metrics.getAvgMockInterviewRating(), "/10");
         if (criteria.getMinStudentEvaluationScore() != null) {
-            Optional<StudentEvaluation> latest = studentEvaluationRepository.findTopByStudentIdOrderByEvaluatedAtDesc(studentId);
-            Double score = latest.map(StudentEvaluation::getOverallRubricScore).orElse(null);
-            if (score == null) {
-                failures.add(criterion("Student Evaluation", String.valueOf(criteria.getMinStudentEvaluationScore()), "None",
-                        "No student evaluation submitted yet"));
-            } else if (score < criteria.getMinStudentEvaluationScore()) {
-                failures.add(criterion("Student Evaluation", String.valueOf(criteria.getMinStudentEvaluationScore()), String.valueOf(score),
-                        "Student evaluation score " + score + " is below the required " + criteria.getMinStudentEvaluationScore()));
-            }
+            Double score = studentEvaluationRepository.findTopByStudentIdOrderByEvaluatedAtDesc(studentId)
+                    .map(StudentEvaluation::getOverallRubricScore).orElse(null);
+            check(rules, "Student Evaluation",criteria.getMinStudentEvaluationScore(),score,"/10");
         }
-
         if (Boolean.TRUE.equals(criteria.getRequireResumeApproved())) {
-            Optional<Resume> resume = resumeRepository.findByStudentId(studentId);
-            ResumeStatus status = resume.map(Resume::getCurrentStatus).orElse(null);
-            if (status != ResumeStatus.APPROVED) {
-                failures.add(criterion("Resume", "Approved", status == null ? "Not submitted" : status.name(),
-                        "Resume must be approved before applying"));
-            }
+            ResumeStatus status = resumeRepository.findByStudentId(studentId).map(Resume::getCurrentStatus).orElse(null);
+            rules.add(new EligibilityCheckResponse.Rule("Resume","Approved",status==null ? "Not submitted" : status.name(),
+                    status==ResumeStatus.APPROVED,null,""));
         }
-
-        return EligibilityCheckResponse.builder()
-                .eligible(failures.isEmpty())
-                .failedCriteria(failures)
-                .build();
+        for (var rule : rules) {
+            if (!rule.passed()) failures.add(criterion(rule.criterion(), rule.required(), rule.current(),
+                    rule.criterion() + " requires " + rule.required() + ", current: " + rule.current()));
+        }
+        return EligibilityCheckResponse.builder().eligible(failures.isEmpty()).failedCriteria(failures).rules(rules).build();
     }
 
-    private void checkPercentage(List<EligibilityCheckResponse.FailedCriterion> failures, String label,
-                                  Double required, Double current, String unit) {
-        if (required == null) {
-            return; // HR didn't configure this rule for this drive
-        }
-        if (current == null) {
-            failures.add(criterion(label, required + unit, "None", "No " + label.toLowerCase() + " data yet"));
-            return;
-        }
-        if (current < required) {
-            failures.add(criterion(label, required + unit, current + unit,
-                    label + " required " + required + unit + ", current " + current + unit));
-        }
+    private void check(List<EligibilityCheckResponse.Rule> rules,String label,Double required,Double current,String unit) {
+        if (required==null) return;
+        rules.add(new EligibilityCheckResponse.Rule(label,required+unit,current==null ? "No record" : current+unit,
+                current!=null && current>=required,current==null ? null : Math.round(Math.max(0,required-current)*100)/100.0,unit));
     }
 
     private EligibilityCheckResponse.FailedCriterion criterion(String name, String required, String current, String reason) {

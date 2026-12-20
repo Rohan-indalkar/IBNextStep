@@ -67,6 +67,10 @@ public class PlacementApplication {
     @Column(columnDefinition = "longtext")
     private String rejectionReason;
     private Instant selectedAt;
+    private String offerResponse;
+    private Instant respondedAt;
+    @Column(length=512)
+    private String offerFile;
     private Instant offeredAt;
     private Instant joinedAt;
     @Column(length = 64)

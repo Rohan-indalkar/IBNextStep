@@ -2,7 +2,8 @@ import { useState, useContext } from 'react';
 import { ToastContext } from '../../context/alerts';
 import { submitAssignment } from '../../api/studentAssignmentApi';
 import { available, execute } from '../../api/operations';
-import Records from '../../components/Records';
+import { Badge } from '../../components/Flow';
+import { list, when } from '../../utils/workflow';
 export default function AssignmentDetail({ assignment }) {
   const { show } = useContext(ToastContext),
     [busy, wait] = useState(false),
@@ -24,6 +25,7 @@ export default function AssignmentDetail({ assignment }) {
       fail('Write an answer or attach a file.');
       return;
     }
+    if (!window.confirm('Submit this assignment? Answers are final once submitted.')) return;
     data.append('data', JSON.stringify({ answers }));
     files.forEach((f) => data.append('files', f));
     wait(true);
@@ -58,7 +60,25 @@ export default function AssignmentDetail({ assignment }) {
         </button>
       ))}
       {result ? (
-        <Records data={result} />
+        <section className="flowCard">
+          <div className="flowLine">
+            <Badge tone="good">{result.rating != null ? 'Reviewed' : 'Submitted'}</Badge>
+            {result.submittedAt && <small>{when(result.submittedAt)}</small>}
+          </div>
+          {result.rating != null && <h3>Trainer rating · {result.rating} / 5</h3>}
+          {result.feedback && <p style={{ whiteSpace: 'pre-wrap' }}>{result.feedback}</p>}
+          {list(result.answers).map((a, i) => (
+            <article key={a.questionId || i} className="flowCard">
+              <strong>
+                {questions.find((q) => q.id === a.questionId)?.questionText || 'Response ' + (i + 1)}
+              </strong>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{a.textAnswer}</p>
+              {list(a.files).map((file) => (
+                <small key={file.fileId}>{file.fileName}</small>
+              ))}
+            </article>
+          ))}
+        </section>
       ) : (
         <>
           {questions.map((q, i) => (

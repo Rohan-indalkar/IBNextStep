@@ -315,13 +315,13 @@ public class ResumeService {
             return List.of();
         }
 
-        List<Resume> resumes = resumeRepository.findAll().stream()
-                .filter(r -> myStudentIds.contains(r.getStudentId()))
+        List<Resume> resumes = resumeRepository.findByStudentIdIn(myStudentIds).stream()
+                .filter(r -> statusFilter == null || r.getCurrentStatus() == statusFilter)
                 .toList();
-
-        if (statusFilter != null) {
-            return resumes.stream().filter(r -> r.getCurrentStatus() == statusFilter).toList();
-        }
+        var names = new java.util.HashMap<String,String>();
+        userRepository.findAllById(resumes.stream().map(Resume::getStudentId).toList())
+                .forEach(s -> names.put(s.getId(), s.getFirstName() + " " + s.getLastName()));
+        resumes.forEach(r -> r.setStudentName(names.get(r.getStudentId())));
         return resumes;
     }
 

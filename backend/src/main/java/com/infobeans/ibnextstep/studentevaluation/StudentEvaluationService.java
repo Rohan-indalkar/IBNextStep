@@ -440,7 +440,7 @@ public class StudentEvaluationService {
     private void notifyStudent(User student, String title, String message) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String senderRole = auth != null ? Role.TRAINER.name() : "SYSTEM";
-        notificationService.sendToUser(student.getId(), title, message, senderRole);
+        notificationService.sendToUser(student.getId(), title, message, senderRole,"evaluations");
     }
 
     private String trainerTypeLabel(TrainerType type) {

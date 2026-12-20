@@ -26,22 +26,24 @@ public class StudentQuizController {
     public record Instructions(String id, String title, String topic, Difficulty difficulty,
                                int questionCount, int durationMinutes, double passingPercentage,
                                String batchId, String language, List<QuestionType> questionTypes,
-                               QuizStatus status, java.time.Instant publishedAt) {
-        static Instructions from(Quiz quiz) {
+                               QuizStatus status, java.time.Instant publishedAt, AttemptStatus attemptStatus) {
+        static Instructions from(Quiz quiz, AttemptStatus attemptStatus) {
             return new Instructions(quiz.getId(),quiz.getTitle(),quiz.getTopic(),quiz.getDifficulty(),
                     quiz.getQuestionCount(),quiz.getDurationMinutes(),quiz.getPassingPercentage(),
-                    quiz.getBatchId(),quiz.getLanguage(),quiz.getQuestionTypes(),quiz.getStatus(),quiz.getPublishedAt());
+                    quiz.getBatchId(),quiz.getLanguage(),quiz.getQuestionTypes(),quiz.getStatus(),quiz.getPublishedAt(),attemptStatus);
         }
     }
 
     @GetMapping
     public ApiResponse<List<Instructions>> listAssigned(Authentication auth) {
-        return ApiResponse.success(studentQuizService.listAssigned(auth.getName()).stream().map(Instructions::from).toList());
+        var states = studentQuizService.progress(auth.getName());
+        return ApiResponse.success(studentQuizService.listAssigned(auth.getName()).stream()
+                .map(q -> Instructions.from(q,states.get(q.getId()))).toList());
     }
 
     @GetMapping("/{id}")
     public ApiResponse<Instructions> getInstructions(@PathVariable String id, Authentication auth) {
-        return ApiResponse.success(Instructions.from(studentQuizService.getInstructions(auth.getName(), id)));
+        return ApiResponse.success(Instructions.from(studentQuizService.getInstructions(auth.getName(), id),studentQuizService.progress(auth.getName()).get(id)));
     }
 
     @PostMapping("/{id}/start")

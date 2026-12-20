@@ -32,6 +32,9 @@ public class Resume {
     @Column(length = 64)
     private String studentId;
 
+    @jakarta.persistence.Transient
+    private String studentName;
+
     /** Status of the LATEST version — mirrors versions.get(versions.size()-1).status for fast filtering/queries. */
     @Enumerated(EnumType.STRING)
     private ResumeStatus currentStatus;

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { list, localDate } from '../utils/workflow';
 import { Link } from 'react-router-dom';
 import { dashboardRead } from '../api/axiosInstance';
 import { Ring } from './MetricGraphs';
@@ -32,7 +33,7 @@ export function StudentDesk() {
     let live = true;
     const timer = setInterval(() => tick(Date.now()), 60000);
     Promise.all(
-      ['results/progress', 'results', 'assignments', 'assessments'].map((p) =>
+      ['results/progress', 'results', 'assignments', 'assessments', 'courses', 'quizzes'].map((p) =>
         dashboardRead('/student/' + p).catch(() => null),
       ),
     ).then((items) => {
@@ -50,7 +51,13 @@ export function StudentDesk() {
         Loading your progress...
       </p>
     );
-  const [metrics, results, assignments, exams] = data;
+  const [metrics, results, assignments, exams, courses, quizzes] = data;
+  const classes = list(courses).flatMap((c) =>
+    list(c.timetable)
+      .filter((t) => t.date === localDate())
+      .map((t) => ({ ...t, batch: c.batch })),
+  );
+  const pending = list(quizzes).filter((q) => !q.attemptStatus || q.attemptStatus === 'IN_PROGRESS');
   const quiz = Array.isArray(results) ? results : [];
   const fields = entries(metrics);
   const score = fields.length
@@ -98,7 +105,46 @@ export function StudentDesk() {
   }
   return (
     <section className="panel stack">
-      <div className="insight">
+      <h2>Today and coming up</h2>
+      {(!assignments || !exams) && <small>Some deadlines could not be loaded.</small>}
+      {classes.map((c, i) => (
+        <Link key={i} className="deskTask" to="/student/work/courses">
+          <strong>{c.topic}</strong>
+          <span>Today · {c.batch}</span>
+        </Link>
+      ))}
+      {!tasks.length &&
+        !pending.length &&
+        !classes.length &&
+        assignments &&
+        exams &&
+        courses &&
+        quizzes && <p>No pending tasks today.</p>}
+      {pending.slice(0, 3).map((q) => (
+        <Link key={q.id} className="deskTask" to={'/student/work/quizzes?item=' + q.id}>
+          <strong>{q.title}</strong>
+          <span>
+            {q.attemptStatus ? 'Resume quiz' : 'Pending quiz'} · {q.durationMinutes} min
+          </span>
+        </Link>
+      ))}
+      {tasks.slice(0, 5).map((t) => {
+        const minutes = Math.ceil((Date.parse(t.dueDate) - now) / 60000);
+        return (
+          <Link
+            className="deskTask"
+            key={t.to + (t.id || t.assignmentId)}
+            to={'/student/work/' + t.to + '?item=' + encodeURIComponent(t.id || t.assignmentId)}
+          >
+            <strong>{t.title}</strong>
+            <span>
+              {day(t.dueDate) === day(now) ? 'Today' : day(t.dueDate)} &middot;{' '}
+              {Math.floor(minutes / 60)}h {minutes % 60}m left
+            </span>
+          </Link>
+        );
+      })}
+      <div className="insight" id="mentor">
         <div className="batchRatio">
           <h2>Placement readiness</h2>
           {score === null ? (
@@ -138,25 +184,6 @@ export function StudentDesk() {
           )}
         </div>
       )}
-      <h2>Today and coming up</h2>
-      {(!assignments || !exams) && <small>Some deadlines could not be loaded.</small>}
-      {!tasks.length && assignments && exams && <p>No open assignments or coding tests due.</p>}
-      {tasks.slice(0, 5).map((t) => {
-        const minutes = Math.ceil((Date.parse(t.dueDate) - now) / 60000);
-        return (
-          <Link
-            className="deskTask"
-            key={t.to + (t.id || t.assignmentId)}
-            to={'/student/work/' + t.to}
-          >
-            <strong>{t.title}</strong>
-            <span>
-              {day(t.dueDate) === day(now) ? 'Today' : day(t.dueDate)} &middot;{' '}
-              {Math.floor(minutes / 60)}h {minutes % 60}m left
-            </span>
-          </Link>
-        );
-      })}
     </section>
   );
 }

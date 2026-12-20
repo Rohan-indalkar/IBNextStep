@@ -53,11 +53,20 @@ public class AttendanceService {
             existingByStudent.put(record.getStudentId(), record);
         }
 
+        var month = YearMonth.from(date);
+        Map<String,int[]> counts = new HashMap<>();
+        for (AttendanceRecord r : attendanceRecordRepository.findByBatchIdAndDateBetween(batchId,month.atDay(1),month.atEndOfMonth())) {
+            int[] c = counts.computeIfAbsent(r.getStudentId(), key -> new int[2]);
+            c[0]++;
+            if (r.getStatus() == AttendanceStatus.PRESENT || r.getStatus() == AttendanceStatus.LATE) c[1]++;
+        }
         List<User> students = userRepository.findAllById(batch.getStudentIds());
         List<StudentForMarkingResponse> result = new ArrayList<>();
         for (User student : students) {
             AttendanceRecord existing = existingByStudent.get(student.getId());
+            int[] c = counts.get(student.getId());
             result.add(StudentForMarkingResponse.builder()
+                    .monthlyPercentage(c == null ? null : (int)Math.round(100.0*c[1]/c[0]))
                     .studentId(student.getId())
                     .firstName(student.getFirstName())
                     .lastName(student.getLastName())
@@ -82,6 +91,7 @@ public class AttendanceService {
     }
 
     /** "Mark Attendance" -> "Update Attendance" -> "Save Attendance". Upserts one record per entry. */
+    @org.springframework.transaction.annotation.Transactional
     public void markAttendance(String trainerEmail, MarkAttendanceRequest request) {
         Batch batch = getBatchOwnedByTrainer(trainerEmail, request.getBatchId());
         validateEditWindow(request.getDate());
@@ -92,20 +102,27 @@ public class AttendanceService {
         User trainer = userRepository.findByEmail(trainerEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + trainerEmail));
 
-        List<String> validStudentIds = batch.getStudentIds();
+        var validStudentIds = new java.util.HashSet<>(batch.getStudentIds());
+        var previous = new HashMap<String,AttendanceRecord>();
+        attendanceRecordRepository.findByBatchIdAndDate(batch.getId(), request.getDate())
+                .forEach(record -> previous.put(record.getStudentId(),record));
+        String reason = request.getCorrectionReason() == null ? "" : request.getCorrectionReason().strip();
+        int corrections = 0;
         for (StudentAttendanceEntry entry : request.getEntries()) {
-            if (!validStudentIds.contains(entry.getStudentId())) {
+            if (!validStudentIds.remove(entry.getStudentId())) {
                 throw new BadRequestException("Student " + entry.getStudentId() + " is not part of this batch");
             }
 
-            AttendanceRecord record = attendanceRecordRepository
-                    .findByBatchIdAndStudentIdAndDate(request.getBatchId(), entry.getStudentId(), request.getDate())
-                    .orElse(AttendanceRecord.builder()
-                            .batchId(request.getBatchId())
-                            .studentId(entry.getStudentId())
-                            .date(request.getDate())
-                            .build());
-
+            AttendanceRecord record = previous.get(entry.getStudentId());
+            if (record != null) {
+                if (record.getStatus() == entry.getStatus() && java.util.Objects.equals(
+                        java.util.Objects.toString(record.getRemarks(), ""), java.util.Objects.toString(entry.getRemarks(),""))) continue;
+                if (reason.isBlank()) throw new BadRequestException("Enter a reason for the attendance correction");
+                corrections++;
+            } else {
+                record = AttendanceRecord.builder().batchId(batch.getId()).studentId(entry.getStudentId())
+                        .date(request.getDate()).build();
+            }
             record.setStatus(entry.getStatus());
             record.setRemarks(entry.getRemarks());
             record.setMarkedByTrainerId(trainer.getId());
@@ -113,14 +130,13 @@ public class AttendanceService {
         }
 
         auditLogService.log(trainer.getId(), trainer.getEmail(), "TRAINER", "ATTENDANCE_SAVED",
-                "Saved attendance for batch " + batch.getName() + " on " + request.getDate(), null);
+                "Saved attendance for batch " + batch.getName() + " on " + request.getDate()
+                        + (corrections > 0 ? " · " + corrections + " corrected · " + reason : ""), null);
     }
 
     /** "Edit attendance of previous dates (if permitted)" — same upsert path, but permission-gated by window. */
+    @org.springframework.transaction.annotation.Transactional
     public void editAttendance(String trainerId, MarkAttendanceRequest request) {
-        if (!request.getDate().isBefore(LocalDate.now())) {
-            throw new BadRequestException("Use the regular save endpoint for today's attendance");
-        }
         markAttendance(trainerId, request);
     }
 
