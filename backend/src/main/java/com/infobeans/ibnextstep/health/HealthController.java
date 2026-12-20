@@ -25,6 +25,9 @@ public class HealthController {
         } catch (Exception e) {
             databaseStatus = "DOWN";
         }
-        return ApiResponse.success(Map.of("app", "UP", "mysql", databaseStatus));
+        String commit = System.getenv("RENDER_GIT_COMMIT");
+        String release = commit != null && commit.matches("[a-fA-F0-9]{40,64}")
+                ? commit.substring(0, 12) : "workflow-v7";
+        return ApiResponse.success(Map.of("app", "UP", "mysql", databaseStatus, "release", release));
     }
 }

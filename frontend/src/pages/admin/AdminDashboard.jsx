@@ -85,6 +85,7 @@ export function Monitor() {
             <strong className={'tone ' + (state.mysql === 'UP' ? 'PRESENT' : 'ABSENT')}>
               Database {state.mysql}
             </strong>
+            {state.release && <span>Backend release <code>{state.release}</code></span>}
             <span>{state.requests} requests</span>
             <span>{state.errors} server errors</span>
             <span>{state.slow} over 2 seconds</span>
