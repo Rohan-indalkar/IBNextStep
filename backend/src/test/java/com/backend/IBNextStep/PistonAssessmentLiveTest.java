@@ -35,9 +35,14 @@ class PistonAssessmentLiveTest {
         var student = User.builder().email("runner-check@example.test").role(Role.STUDENT)
                 .firstName("Runner").lastName("Test").password("disabled").status(UserStatus.ACTIVE).build();
         db.persist(student);
-        String id = UUID.randomUUID().toString();
+        var now = java.time.Instant.now();
+        var exam = Assessment.builder().title("Live execution").status(AssessmentStatus.PUBLISHED)
+                .durationMinutes(60).startTime(now.minusSeconds(60)).endTime(now.plusSeconds(3600))
+                .allowedLanguages(List.of(language)).maxAttempts(1).build();
+        db.persist(exam);
+        String id = exam.getId();
         db.persist(AssessmentSession.builder().studentId(student.getId()).assessmentId(id)
-                .attemptNumber(1).status(SessionStatus.IN_PROGRESS).build());
+                .startedAt(now).attemptNumber(1).status(SessionStatus.IN_PROGRESS).build());
         var question = CodingQuestion.builder().assessmentId(id).title("Double the input")
                 .allowedLanguages(List.of(language)).timeLimitSeconds(2).memoryLimitMb(256).build();
         db.persist(question);

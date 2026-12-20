@@ -21,7 +21,8 @@ let checking;
 async function checkServer() {
   const direct = 'https://ibnextstep.onrender.com/api';
   let base = axiosInstance.defaults.baseURL;
-  const deadline = Date.now() + 120000;
+  // A cold Spring Boot start plus database initialization can exceed two minutes.
+  const deadline = Date.now() + 180000;
   while (Date.now() < deadline && navigator.onLine !== false) {
     try {
       // Only retry read-only probes. Never replay a login or OTP submission.
@@ -38,7 +39,10 @@ async function checkServer() {
     } catch {
       // Render can take more than a minute to start after inactivity.
     }
-    if (base === '/api') await new Promise((resolve) => setTimeout(resolve, 3500));
+    const remaining = deadline - Date.now();
+    if (base === '/api' && remaining > 0 && navigator.onLine !== false) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(3500, remaining)));
+    }
     base = base === direct ? '/api' : direct;
   }
   throw new Error(

@@ -2,6 +2,7 @@ package com.infobeans.ibnextstep.codingassessment;
 
 import com.infobeans.ibnextstep.codingassessment.piston.PistonClient;
 import com.infobeans.ibnextstep.codingassessment.piston.PistonResult;
+import com.infobeans.ibnextstep.common.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -14,11 +15,7 @@ import java.util.List;
  * PistonClient directly; both go through here so the mapping logic exists
  * in one place.
  *
- * Note: unlike Judge0, Piston does not report execution time or memory
- * usage in its response, and it does not do output comparison itself — both
- * of those are handled here now. executionTimeMs / memoryKb are therefore
- * always null; downstream consumers (Submission, RunCodeResponse) already
- * treat these as nullable so nothing else needs to change for that.
+ * A source-file runtime can report compiler diagnostics in the run stage.
  */
 @Service
 @RequiredArgsConstructor
@@ -27,22 +24,40 @@ public class CodeExecutionService {
     private final PistonClient pistonClient;
 
     public record CaseExecution(TestCase testCase, boolean passed, String actualOutput,
-                                 Long executionTimeMs, Long memoryKb, SubmissionStatus status, String compileOutput) {}
+                                 Long executionTimeMs, Long memoryKb, SubmissionStatus status,
+                                 String compileOutput, String errorOutput) {}
 
     public CaseExecution runAgainstCase(ProgrammingLanguage language, String code, TestCase testCase,
                                          int timeLimitSeconds, int memoryLimitMb) {
         PistonResult result = pistonClient.execute(language, code, testCase.getInput(),
                 timeLimitSeconds, memoryLimitMb);
 
-        SubmissionStatus status = mapStatus(result, testCase.getExpectedOutput());
-        boolean passed = status == SubmissionStatus.ACCEPTED;
+        // Java source-file mode has no separate compile stage. A failed launch
+        // ends with this javac diagnostic in stderr, even for valid class names.
+        String stderr = result.getStderr();
+        boolean sourceError = language == ProgrammingLanguage.JAVA && !result.isCompileStagePresent()
+                && result.getRunCode() != null && result.getRunCode() != 0
+                && stderr != null && stderr.stripTrailing().endsWith("error: compilation failed");
+        SubmissionStatus status = sourceError ? SubmissionStatus.COMPILATION_ERROR
+                : mapStatus(result, testCase.getExpectedOutput());
+        String compiler = sourceError ? stderr : result.getCompileOutput();
+        // The program can echo hidden input into either output stream.
+        return new CaseExecution(testCase, status == SubmissionStatus.ACCEPTED,
+                testCase.isHidden() ? null : result.getStdout(), null, null, status,
+                testCase.isHidden() ? null : diagnostic(compiler),
+                testCase.isHidden() || sourceError ? null : diagnostic(stderr));
+    }
 
-        return new CaseExecution(testCase, passed, result.getStdout(), null, null,
-                status, result.getCompileOutput());
+    private static String diagnostic(String output) {
+        if (output == null || output.isBlank()) return null;
+        return output.length() <= 8192 ? output : output.substring(0, 8192) + "\n[truncated]";
     }
 
     public List<CaseExecution> runAgainstCases(ProgrammingLanguage language, String code, List<TestCase> testCases,
                                                 int timeLimitSeconds, int memoryLimitMb) {
+        if (testCases.isEmpty()) {
+            throw new BadRequestException("No test cases are available for this question. Please contact your trainer.");
+        }
         return testCases.stream()
                 .map(tc -> runAgainstCase(language, code, tc, timeLimitSeconds, memoryLimitMb))
                 .toList();

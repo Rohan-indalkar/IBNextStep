@@ -6,6 +6,8 @@ module.exports = async function checkAssessment(page, url) {
     published = false;
   const warnings = [];
   let submitted = false;
+  let runs = 0;
+  let draft;
   const handler = async (r) => {
     const req = r.request(),
       path = new URL(req.url()).pathname.replace('/api', '');
@@ -69,6 +71,28 @@ module.exports = async function checkAssessment(page, url) {
             ]
           : [],
       );
+    if (path.endsWith('/draft')) {
+      draft = body;
+      return reply(null);
+    }
+    if (path.endsWith('/run')) {
+      runs += 1;
+      if (runs === 1)
+        return reply({
+          compiled: true,
+          results: [{ passed: false, status: 'TIME_LIMIT_EXCEEDED', actualOutput: '', expectedOutput: '4' }],
+        });
+      if (runs === 2)
+        return r.fulfill({
+          status: 503,
+          json: { success: false, message: 'Code runner unavailable. Your code could not be evaluated.' },
+          headers: { 'Access-Control-Allow-Origin': '*' },
+        });
+      return reply({
+        compiled: true,
+        results: [{ passed: false, status: 'RUNTIME_ERROR', errorOutput: 'Exception during execution' }],
+      });
+    }
     if (path.endsWith('/complete')) {
       submitted = true;
       return reply({ status: 'SUBMITTED' });
@@ -224,6 +248,21 @@ module.exports = async function checkAssessment(page, url) {
     await page.getByText(/Editing paused/).waitFor();
     await page.evaluate(() => (window.simulateFace = true));
     await page.getByText(/Editing paused/).waitFor({ state: 'hidden' });
+    const editor = page.locator('.monaco-editor').first();
+    await editor.locator('.view-lines').first().click({ position: { x: 10, y: 8 } });
+    await page.keyboard.insertText('class Main {}');
+    await click('Run code');
+    const output = page.locator('.runOutput');
+    await output.getByRole('heading', { name: 'Time limit exceeded' }).waitFor();
+    await page.getByText('Draft saved', { exact: true }).waitFor();
+    assert.equal(draft.code, 'class Main {}');
+    await click('Run code');
+    await page.locator('.editorPane [role=alert]').filter({ hasText: /Code runner unavailable/ }).waitFor();
+    assert.equal(await output.count(), 0);
+    await click('Run code');
+    await output.getByRole('heading', { name: 'Runtime error' }).waitFor();
+    await output.getByText('Exception during execution').waitFor();
+    console.log('Draft after immediate run, timeout, offline runner, and program errors passed');
     if (process.env.EXIT_CHECK) {
       await page.evaluate(() => document.exitFullscreen());
       await click('Yes, submit and leave');

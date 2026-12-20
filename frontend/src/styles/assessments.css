@@ -185,3 +185,66 @@ body:has(.examGuard) .mentor-launch {
 .examGuard .editorPane {
   user-select: text;
 }
+
+/* Keep the camera and timer in the layout as editor results grow. */
+.examGuard:fullscreen > * {
+  flex: none;
+}
+.examGuard:fullscreen .guardBar {
+  padding: 10px 16px;
+}
+.examGuard:fullscreen .guardBar video {
+  width: 76px;
+  height: 57px;
+}
+.examGuard:fullscreen {
+  scroll-padding-block: 110px 18px;
+}
+.examGuard .runOutput {
+  max-height: min(44vh, 460px);
+  background: var(--canvas);
+}
+.examGuard .runTitle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.examGuard .runTitle.success {
+  color: #067650;
+}
+.examGuard .runTitle.failure {
+  color: #b52943;
+}
+[data-theme='dark'] .examGuard .runTitle.success {
+  color: #6ee7b7;
+}
+[data-theme='dark'] .examGuard .runTitle.failure {
+  color: #ffa4b5;
+}
+.examGuard .publicCase {
+  border-top: 1px solid var(--stroke);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.examGuard .caseValues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 10px;
+}
+.examGuard .caseOutput {
+  margin-top: 8px;
+  min-width: 0;
+}
+.examGuard .caseOutput strong {
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+.examGuard .caseOutput pre {
+  margin: 4px 0 0;
+  padding: 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

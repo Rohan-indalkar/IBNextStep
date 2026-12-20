@@ -33,6 +33,10 @@ instance. Chat and history pause during active quiz and coding attempts.
 Run MentorTest with the isolated ib_test MySQL configuration. MentorLiveTest
 requires MENTOR_LIVE=true and GEMINI_API_KEY and uses synthetic records.
 
+## End-to-end testing
+
+Use the [local full-stack test guide](docs/e2e.md) to check all four roles against a disposable database, including mail, file storage and coding assessments.
+
 ## Hosting
 
 For a personal demo, follow the [Render, Vercel and TiDB Cloud guide](HOSTING.md). Review the free storage and code execution limits before using real data.

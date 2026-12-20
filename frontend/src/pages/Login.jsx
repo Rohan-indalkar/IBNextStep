@@ -160,7 +160,7 @@ export default function Login() {
           </a>
           {waiting && (
             <p role="status" style={{ marginBlock: 16, color: 'var(--color-text-muted)' }}>
-              Connecting to the server. After inactivity this can take a minute. Please keep this page open.
+              The server is waking up. This may take a few minutes. Keep this page open to continue automatically.
             </p>
           )}
           <AnimatePresence mode="wait">

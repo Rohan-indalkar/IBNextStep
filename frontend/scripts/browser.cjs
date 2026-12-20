@@ -176,7 +176,13 @@ server.listen(0, '127.0.0.1', async () => {
       'admin/work/readiness',
     ]) {
       await page.goto(url + '/' + route);
-      await page.waitForTimeout(380);
+      if (route === 'verify') await page.getByRole('textbox', { name: 'Certificate code' }).waitFor();
+      // A lazy route can still show the text-free skeleton after page load.
+      await page.waitForFunction(
+        () => !document.querySelector('#root .skeleton') && document.body.innerText.trim().length >= 8,
+        undefined,
+        { timeout: 20000 },
+      );
       for (const width of [320, 375, 430, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 850 });
         // Wait for the 200ms sidebar transition before measuring overflow.

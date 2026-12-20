@@ -112,16 +112,17 @@ export default function DashboardShell() {
     trigger = useRef(null);
   useEffect(() => {
     toggle(false);
-    menu.current.open = false;
+    if (menu.current) menu.current.open = false;
     window.scrollTo(0, 0);
   }, [pathname]);
   useEffect(() => {
     function close(e) {
+      const dropdown = menu.current;
       if (e.key === 'Escape') {
         toggle(false);
-        menu.current.open = false;
-        trigger.current.focus();
-      } else if (e.type === 'click' && !menu.current.contains(e.target)) menu.current.open = false;
+        if (dropdown) dropdown.open = false;
+        trigger.current?.focus();
+      } else if (e.type === 'click' && dropdown && !dropdown.contains(e.target)) dropdown.open = false;
     }
     document.addEventListener('keydown', close);
     document.addEventListener('click', close);

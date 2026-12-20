@@ -1136,3 +1136,24 @@ button:enabled:active,
     animation: none;
   }
 }
+
+.recordContent {
+  background: var(--canvas);
+  border-radius: 12px;
+  padding: clamp(12px, 2vw, 24px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.recordForm h2 { font-size: 1.1rem; margin: 0; }
+.recordForm .row { flex-wrap: wrap; }
+.skeleton i:first-child { width: 55%; height: 24px; }
+.skeleton i:last-child { width: 80%; }
+@media (max-width: 700px) {
+  .admin-table .recordExpanded > td { display: block; width: 100%; padding: 0; }
+  .admin-table .recordExpanded > td::before { display: none; }
+  .recordForm .row > button { flex: 1 1 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton i { animation: none; }
+}

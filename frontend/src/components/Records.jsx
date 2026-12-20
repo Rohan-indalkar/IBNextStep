@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react';
 import StatusBadge from './admin/StatusBadge';
 import { title } from '../utils/title';
 const secret = /password|token|otpCode|filePath|privateKey|authSecret/i;
@@ -25,6 +26,7 @@ export function Value({ name = '', value: v }) {
   return <span className="wrap">{String(v)}</span>;
 }
 export default function Records({ data, actions }) {
+  const [expanded, setExpanded] = useState(null);
   if (!data || typeof data !== 'object') return <Value value={data} />;
   const rows = data.content instanceof Array ? data.content : data;
   if (Array.isArray(rows)) {
@@ -83,22 +85,35 @@ export default function Records({ data, actions }) {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.id || i}>
-                {cols.map((k) => (
-                  <td key={k} data-label={title(k)}>
-                    <Value name={k} value={r[k]} />
+              <Fragment key={r.id || i}>
+                <tr>
+                  {cols.map((k) => (
+                    <td key={k} data-label={title(k)}>
+                      <Value name={k} value={r[k]} />
+                    </td>
+                  ))}
+                  <td data-label="Details">
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-expanded={expanded === r}
+                      onClick={() => setExpanded(expanded === r ? null : r)}
+                    >
+                      {expanded === r ? 'Close' : 'View'}
+                    </button>
                   </td>
-                ))}
-                <td data-label="Details">
-                  <details>
-                    <summary>View</summary>
-                    <div className="detailsBox">
-                      <Records data={r} />
-                      {actions?.(r)}
-                    </div>
-                  </details>
-                </td>
-              </tr>
+                </tr>
+                {expanded === r && (
+                  <tr className="recordExpanded">
+                    <td colSpan={cols.length + 1}>
+                      <div className="stack recordContent">
+                        {actions?.(r)}
+                        <Records data={r} />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

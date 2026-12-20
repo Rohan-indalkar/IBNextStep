@@ -1,3 +1,4 @@
+import ExecutionResults from '../components/ExecutionResults';
 import SolutionEditor from '../components/SolutionEditor';
 import { useState, useEffect, useRef } from 'react';
 import api from '../api/axiosInstance';
@@ -38,19 +39,29 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
   const [draftNote, draftMessage] = useState('');
   const pending = useRef(Promise.resolve());
   const changed = useRef(false);
+  const feedback = useRef(null);
+  useEffect(() => {
+    if (result || error) feedback.current?.scrollIntoView({ block: 'nearest' });
+  }, [result, error]);
   useEffect(() => {
     if (!changed.current || busy || done || !draft.code.trim()) return;
     const timer = setTimeout(() => {
       changed.current = false;
       pending.current = pending.current
         .then(() => api.post(path + '/draft', { language: draft.language, code: draft.code }))
-        .then(() => draftMessage('Draft saved'))
-        .catch(() => draftMessage('Autosave failed. Use Save draft.'));
+        .then(() => {
+          if (!changed.current) draftMessage('Draft saved');
+        })
+        .catch(() => {
+          if (!changed.current) draftMessage('Autosave failed. Use Save draft.');
+        });
     }, 2200);
     return () => clearTimeout(timer);
   }, [draft.language, draft.code, path, busy, done]);
   function patch(changes) {
     changed.current = true;
+    setResult(null);
+    fail('');
     draftMessage('Unsaved edits');
     save({ ...drafts, [id]: { ...draft, ...changes } });
   }
@@ -62,21 +73,26 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
       return;
     wait(true);
     fail('');
+    // Run and submit don't persist a draft. Keep a pending autosave for the latest edit.
+    if (action === 'draft' || action === 'navigate') changed.current = false;
     await pending.current;
-    changed.current = false;
     setResult(null);
     try {
       if (action === 'navigate') {
         if (draft.code.trim()) await api.post(path + '/draft', draft);
         await api.post(root + '/navigate', { questionIndex: target });
         setQ(null);
+        changed.current = false;
+        draftMessage('');
         move(target);
       } else {
         const res =
           action === 'complete'
             ? await api.post(root + '/complete')
             : await api.post(path + '/' + action, { language: draft.language, code: draft.code });
-        setResult(res.data.data ?? res.data.message);
+        if (action === 'draft') {
+          if (!changed.current) draftMessage('Draft saved');
+        } else setResult(res.data.data ?? res.data.message);
         if (action === 'complete') {
           finish(true);
           onFinish?.();
@@ -106,7 +122,11 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
       <h2>
         Question {index + 1} of {questions.length}
       </h2>
-      {error && <p className="error-text">{error}</p>}
+      {!q && error && (
+        <p role="alert" className="error-text">
+          {error}
+        </p>
+      )}
       {q ? (
         <div className="codeLab" style={{ '--problem': width + '%' }}>
           <div className="stack problemPane">
@@ -131,10 +151,7 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
           <div className="stack editorPane">
             <label>
               Language
-              <select
-                value={draft.language || ''}
-                onChange={(e) => patch({ language: e.target.value })}
-              >
+              <select value={draft.language || ''} onChange={(e) => patch({ language: e.target.value })}>
                 {languages.map((l) => (
                   <option key={l}>{l}</option>
                 ))}
@@ -155,10 +172,19 @@ export default function CodingAttempt({ session, assessment, onDone, onFinish })
               ))}
             </div>
             {busy && <p role="status">Processing…</p>}
+            {error && (
+              <p ref={feedback} className="error-text" role="alert">
+                {error}
+              </p>
+            )}
             {result && (
-              <section className="runOutput">
-                <h3>Execution results</h3>
-                <Records data={result} />
+              <section
+                ref={feedback}
+                className="runOutput"
+                aria-label="Execution results"
+                aria-live="polite"
+              >
+                <ExecutionResults result={result} />
               </section>
             )}
             <div className="row">

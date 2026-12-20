@@ -269,7 +269,8 @@ export function Work({ group, role, only, initial = EMPTY }) {
             )}
           </div>
         )}
-        <form className="stack" key={op.id} onSubmit={submit}>
+        <form className="stack recordForm" aria-busy={busy} key={op.id} onSubmit={submit}>
+          {hasFields && op !== first && <h2>{label(op)}</h2>}
           {hasFields && (
             <Fields
               op={op}
@@ -350,18 +351,17 @@ export function Work({ group, role, only, initial = EMPTY }) {
     </div>
   );
 }
-export function PublicTool({ health = false }) {
+export function PublicHealth() {
   return (
     <main className="publicTool stack">
       <Link to="/">← IBNextStep</Link>
-      {health ? <Work role="STUDENT" group="health" only="/health" /> : <Verify />}
+      <Work role="STUDENT" group="health" only="/health" />
     </main>
   );
 }
 import Learning from './Learning';
 const LearningRecord = lazy(() => import('./student/LearningRecord'));
 const Institute = lazy(() => import('./admin/Institute'));
-const Verify = lazy(() => import('./admin/Institute').then((m) => ({ default: m.Verify })));
 const Inbox = lazy(() => import('./Inbox'));
 const ResumeReviews = lazy(() => import('./trainer/ResumeReviews'));
 const Collection = lazy(() => import('./Collection'));
@@ -429,7 +429,7 @@ export default function Module() {
   if (role === 'HR' && group === 'applications')
     return (
       <div className="stack">
-        <Suspense fallback={<p className="softLoading">Loading pipeline...</p>}>
+        <Suspense fallback={<Loading />}>
           <Pipeline />
         </Suspense>
       </div>

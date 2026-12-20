@@ -183,6 +183,8 @@ public class StudentAssessmentService {
                         .input(e.testCase().getInput())
                         .expectedOutput(e.testCase().getExpectedOutput())
                         .actualOutput(e.actualOutput())
+                        .status(e.status())
+                        .errorOutput(e.errorOutput())
                         .passed(e.passed())
                         .build()).toList())
                 .build();

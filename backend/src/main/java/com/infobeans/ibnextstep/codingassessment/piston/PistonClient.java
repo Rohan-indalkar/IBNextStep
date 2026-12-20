@@ -81,8 +81,8 @@ public class PistonClient {
             // This allowance is shared with the submitted program, not separately metered.
             long requestedMs = runTimeoutSeconds * 1000L;
             boolean javaSource = language == ProgrammingLanguage.JAVA;
-            long wallMs = javaSource ? Math.min(15000L, requestedMs + 9000L) : requestedMs;
-            long cpuMs = javaSource ? Math.min(10000L, requestedMs + 7000L) : Math.min(3000L, requestedMs);
+            long wallMs = javaSource ? Math.min(15000L, requestedMs + 10000L) : requestedMs;
+            long cpuMs = javaSource ? Math.min(10000L, requestedMs + 8000L) : Math.min(3000L, requestedMs);
             body.put("run_timeout", wallMs);
             body.put("run_cpu_time", cpuMs);
             body.put("compile_timeout", compileTimeoutSeconds * 1000);
@@ -116,22 +116,27 @@ public class PistonClient {
             JsonNode compile = root.path("compile");
             JsonNode run = root.path("run");
 
-            boolean hasCompileStage = !compile.isMissingNode() && !compile.isNull();
+            boolean hasCompileStage = compile.isObject();
+            int compileCode = compile.hasNonNull("signal") ? -1 : compile.path("code").asInt(-1);
+            if ((!hasCompileStage || compileCode == 0) && !run.path("code").isIntegralNumber() && !run.hasNonNull("signal")) {
+                throw new RunnerUnavailable(null);
+            }
 
             return PistonResult.builder()
                     .compileStagePresent(hasCompileStage)
-                    .compileCode(hasCompileStage && !compile.path("code").isNull() ? compile.path("code").asInt() : null)
+                    .compileCode(hasCompileStage ? compileCode : null)
                     .compileOutput(hasCompileStage ? compile.path("output").asText(null) : null)
-                    .runCode(run.path("code").isNull() ? null : run.path("code").asInt())
-                    .runSignal(run.path("signal").isNull() ? null : run.path("signal").asText())
-                    .stdout(run.path("stdout").isMissingNode() || run.path("stdout").isNull() ? null : run.path("stdout").asText())
-                    .stderr(run.path("stderr").isMissingNode() || run.path("stderr").isNull() ? null : run.path("stderr").asText())
+                    .runCode(run.hasNonNull("code") ? run.path("code").asInt() : null)
+                    .runSignal(run.path("signal").asText(null))
+                    .stdout(run.path("stdout").asText(null))
+                    .stderr(run.path("stderr").asText(null))
                     .build();
 
-        } catch (java.io.IOException | InterruptedException e) {
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("Failed to call Piston", e);
-            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new RunnerUnavailable(e);
+        } catch (java.io.IOException e) {
+            log.warn("Code runner unavailable ({})", e.getClass().getSimpleName());
             throw new RunnerUnavailable(e);
         }
     }

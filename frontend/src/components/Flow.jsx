@@ -1,11 +1,7 @@
+import { Loading } from './Loading';
 import { pretty } from '../utils/workflow';
 export function DataState({ query, children }) {
-  if (query.loading)
-    return (
-      <p className="softLoading" role="status">
-        Loading…
-      </p>
-    );
+  if (query.loading) return <Loading />;
   if (query.error)
     return (
       <div role="alert" className="flowLine notice">

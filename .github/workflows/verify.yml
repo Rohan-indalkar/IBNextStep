@@ -15,8 +15,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint && npm run build && node --test scripts/similarity.test.mjs
+        env:
+          VITE_API_BASE_URL: https://ibnextstep.onrender.com
       - run: npm install --no-save --package-lock=false playwright-core@1.66.0
       - run: echo "CHROME_PATH=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Cold sign-in and server timeout (simulated network)
+        run: node scripts/hosted-login.cjs
       - name: Mobile and desktop screens
         run: LEARNING=1 node scripts/browser.cjs
       - name: Role workflow screens

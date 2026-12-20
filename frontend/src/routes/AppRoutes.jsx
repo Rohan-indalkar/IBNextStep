@@ -27,7 +27,8 @@ import { lazy, Suspense } from 'react';
 import DashboardShell from '../layouts/DashboardShell';
 import { Loading } from '../components/Loading';
 const Module = lazy(() => import('../pages/Work'));
-const PublicTool = lazy(() => import('../pages/Work').then((m) => ({ default: m.PublicTool })));
+const PublicHealth = lazy(() => import('../pages/Work').then((m) => ({ default: m.PublicHealth })));
+const VerifyCertificate = lazy(() => import('../pages/VerifyCertificate'));
 import Overview from '../pages/Overview';
 import PushSettings from '../components/PushSettings';
 import { useAuth } from '../context/session';
@@ -55,8 +56,8 @@ export default function AppRoutes() {
             </PublicRoute>
           }
         />
-        <Route path="/verify" element={<PublicTool />} />
-        <Route path="/health" element={<PublicTool health />} />
+        <Route path="/verify" element={<VerifyCertificate />} />
+        <Route path="/health" element={<PublicHealth />} />
         <Route
           path="/inbox"
           element={
